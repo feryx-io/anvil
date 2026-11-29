@@ -842,11 +842,28 @@ pub struct Person {
     pub on_call: bool,
     /// One of this user's favourites.
     pub favourite: bool,
+    /// What FCP says to dial for them from here: their extension, or — at
+    /// another location of a tenant numbering by location — its site code
+    /// form.
+    #[serde(default)]
+    pub dial_string: Option<String>,
+    /// Their extension's location, in a tenant numbering by location.
+    #[serde(default)]
+    pub location: Option<String>,
 }
 
 impl Person {
-    /// What to dial: the extension, else the user's name.
+    /// What to dial: what FCP says to dial from here, else — at a location
+    /// of a tenant numbering by location, where the extension alone may be
+    /// another person's — the user's name, else the extension, else the
+    /// user's name.
     pub fn dial(&self) -> &str {
+        if let Some(d) = self.dial_string.as_deref() {
+            return d;
+        }
+        if self.location.is_some() {
+            return &self.key;
+        }
         self.extension.as_deref().unwrap_or(&self.key)
     }
 }

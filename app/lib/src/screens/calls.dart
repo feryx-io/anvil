@@ -949,7 +949,9 @@ class _TransferDialogState extends State<TransferDialog> {
                 key: Key('transferPick-${p.key}'),
                 dense: true,
                 title: Text(p.name),
-                subtitle: p.extension == null ? null : Text(p.extension!),
+                subtitle: p.number == null
+                    ? null
+                    : Text([p.number!, ?p.location].join(' · ')),
                 onTap: () => setState(() {
                   _target.text = p.dial;
                   _target.selection = TextSelection.collapsed(
@@ -1066,8 +1068,17 @@ List<DialSuggestion> dialSuggestions(
   }
 
   for (final p in people) {
-    if (nameMatches(p.name) || numberMatches(p.extension ?? '')) {
-      add(DialSuggestion(name: p.name, dial: p.dial, detail: p.extension));
+    if (nameMatches(p.name) ||
+        numberMatches(p.extension ?? '') ||
+        numberMatches(p.dial)) {
+      final detail = [?p.number, ?p.location].join(' · ');
+      add(
+        DialSuggestion(
+          name: p.name,
+          dial: p.dial,
+          detail: detail.isEmpty ? null : detail,
+        ),
+      );
     }
   }
   for (final c in contacts) {

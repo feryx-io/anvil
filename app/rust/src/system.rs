@@ -447,6 +447,8 @@ mod tests {
             presence_label: None,
             on_call: false,
             favourite: false,
+            dial_string: None,
+            location: None,
         });
         assert_eq!(
             calls.sync(&people_state),

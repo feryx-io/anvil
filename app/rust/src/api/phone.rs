@@ -892,8 +892,11 @@ pub struct Person {
     pub presence_label: Option<String>,
     pub on_call: bool,
     pub favourite: bool,
-    /// What to dial.
+    /// What to dial: the extension, or — at another location of a tenant
+    /// numbering by location — its site code form.
     pub dial: String,
+    /// Their extension's location, in a tenant numbering by location.
+    pub location: Option<String>,
 }
 
 /// The user's presence (FCP's `docs/PRESENCE.md`).
@@ -1348,6 +1351,7 @@ pub fn phone_state() -> anyhow::Result<PhoneState> {
                 presence_label: p.presence_label,
                 on_call: p.on_call,
                 favourite: p.favourite,
+                location: p.location,
             })
             .collect(),
         voicemail: s
