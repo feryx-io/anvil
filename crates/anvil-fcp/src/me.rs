@@ -86,6 +86,15 @@ pub struct DirectoryEntry {
     pub username: Option<String>,
     pub display_name: Option<String>,
     pub extension: Option<String>,
+    /// What to dial to reach them from where the user is, FCP v0.25.697 on:
+    /// the extension, or — in a tenant numbering by location, at another
+    /// location — its site code form (`8` `23` `101`). Unset when there is
+    /// nothing to dial.
+    #[serde(default)]
+    pub dial: Option<String>,
+    /// The extension's location's name, in a tenant numbering by location.
+    #[serde(default)]
+    pub location: Option<String>,
     pub email: Option<String>,
     pub department: Option<String>,
     pub job_title: Option<String>,

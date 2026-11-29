@@ -3665,8 +3665,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Person dco_decode_person(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return Person(
       key: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -3678,6 +3678,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       onCall: dco_decode_bool(arr[7]),
       favourite: dco_decode_bool(arr[8]),
       dial: dco_decode_String(arr[9]),
+      location: dco_decode_opt_String(arr[10]),
     );
   }
 
@@ -5135,6 +5136,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_onCall = sse_decode_bool(deserializer);
     var var_favourite = sse_decode_bool(deserializer);
     var var_dial = sse_decode_String(deserializer);
+    var var_location = sse_decode_opt_String(deserializer);
     return Person(
       key: var_key,
       name: var_name,
@@ -5146,6 +5148,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       onCall: var_onCall,
       favourite: var_favourite,
       dial: var_dial,
+      location: var_location,
     );
   }
 
@@ -6554,6 +6557,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.onCall, serializer);
     sse_encode_bool(self.favourite, serializer);
     sse_encode_String(self.dial, serializer);
+    sse_encode_opt_String(self.location, serializer);
   }
 
   @protected

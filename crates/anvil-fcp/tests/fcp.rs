@@ -1029,6 +1029,17 @@ async fn anvil_reads_the_users_history_directory_voicemail_and_events() {
             .any(|e| e.username.as_deref() == Some(alice.as_str())),
         "{directory:?}"
     );
+    // What to dial for her, FCP v0.25.697 on: across a tenant numbered
+    // as one, her extension (an older FCP says nothing).
+    let entry = directory
+        .data
+        .iter()
+        .find(|e| e.username.as_deref() == Some(alice.as_str()))
+        .unwrap();
+    assert!(
+        entry.dial.is_none() || entry.dial == entry.extension,
+        "{entry:?}"
+    );
 
     // Bob's voicemail: none yet.
     match bob_client.voicemail(None, None).await {

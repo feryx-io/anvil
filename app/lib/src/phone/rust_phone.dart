@@ -241,6 +241,7 @@ class RustPhone implements PhoneApi {
               onCall: p.onCall,
               favourite: p.favourite,
               dial: p.dial,
+              location: p.location,
             ),
           )
           .toList(),

@@ -1050,6 +1050,7 @@ class Person {
     this.onCall = false,
     this.favourite = false,
     required this.dial,
+    this.location,
   });
 
   final String key;
@@ -1069,14 +1070,24 @@ class Person {
   final bool onCall;
   final bool favourite;
 
-  /// What to dial to reach them.
+  /// What to dial to reach them: their extension, or — at another location
+  /// of a tenant numbering by location — its site code form (`84101`).
   final String dial;
+
+  /// Their extension's location, when the tenant numbers by location.
+  final String? location;
+
+  /// The number shown for them: what to dial when it is a number (the site
+  /// code form from another location), else their extension.
+  String? get number => RegExp(r'^[0-9*#]+$').hasMatch(dial) ? dial : extension;
 
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return name.toLowerCase().contains(q) ||
         (extension ?? '').contains(q) ||
+        dial.contains(q) ||
+        (location ?? '').toLowerCase().contains(q) ||
         key.toLowerCase().contains(q) ||
         (department ?? '').toLowerCase().contains(q);
   }
@@ -1092,6 +1103,7 @@ class Person {
     onCall: onCall ?? this.onCall,
     favourite: favourite ?? this.favourite,
     dial: dial,
+    location: location,
   );
 }
 

@@ -197,7 +197,12 @@ class _PeoplePageState extends State<PeoplePage>
     final s = Strings.of(context);
     final model = widget.model;
     final presence = presenceLabel(s, p);
-    final details = [?p.extension, ?p.jobTitle, ?p.department].join(' · ');
+    final details = [
+      ?p.number,
+      ?p.location,
+      ?p.jobTitle,
+      ?p.department,
+    ].join(' · ');
     return ListTile(
       key: Key('person-${p.key}'),
       leading: PresenceAvatar(person: p),

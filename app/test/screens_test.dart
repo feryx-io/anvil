@@ -858,6 +858,42 @@ void main() {
     expect(names('zz'), '');
   });
 
+  // FCP's docs/LOCATION_DIAL_PLANS.md A1: in a tenant numbering by
+  // location, someone at another location is shown and dialed by the
+  // site code form FCP gives, with their location.
+  const dee = Person(
+    key: 'dee',
+    name: 'Dee Fox',
+    extension: '101',
+    location: 'Branch',
+    dial: '84101',
+  );
+
+  test('a person at another location is suggested by site code', () {
+    expect(dee.number, '84101');
+    expect(ann.number, '1002');
+    expect(cy.number, isNull, reason: 'a name is not a number');
+    String found(String q) => dialSuggestions(q, const [
+      ann,
+      dee,
+    ], const []).map((m) => '${m.name}=${m.dial} (${m.detail})').join(', ');
+    expect(found('841'), 'Dee Fox=84101 (84101 · Branch)');
+    expect(found('dee'), 'Dee Fox=84101 (84101 · Branch)');
+  });
+
+  testWidgets('the directory shows another location by its site code', (
+    tester,
+  ) async {
+    final phone = await signedIn(
+      tester,
+      seed: (s) => withData(s).copyWith(people: const [ann, dee]),
+    );
+    await go(tester, 'Contacts');
+    expect(find.textContaining('84101 · Branch'), findsOneWidget);
+    await tapKey(tester, 'dial-dee');
+    expect(phone.log, contains('call 84101'));
+  });
+
   testWidgets('typing on the keypad offers matches, and a tap calls', (
     tester,
   ) async {

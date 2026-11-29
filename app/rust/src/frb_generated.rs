@@ -4209,6 +4209,7 @@ impl SseDecode for crate::api::phone::Person {
         let mut var_onCall = <bool>::sse_decode(deserializer);
         let mut var_favourite = <bool>::sse_decode(deserializer);
         let mut var_dial = <String>::sse_decode(deserializer);
+        let mut var_location = <Option<String>>::sse_decode(deserializer);
         return crate::api::phone::Person {
             key: var_key,
             name: var_name,
@@ -4220,6 +4221,7 @@ impl SseDecode for crate::api::phone::Person {
             on_call: var_onCall,
             favourite: var_favourite,
             dial: var_dial,
+            location: var_location,
         };
     }
 }
@@ -5421,6 +5423,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::phone::Person {
             self.on_call.into_into_dart().into_dart(),
             self.favourite.into_into_dart().into_dart(),
             self.dial.into_into_dart().into_dart(),
+            self.location.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6701,6 +6704,7 @@ impl SseEncode for crate::api::phone::Person {
         <bool>::sse_encode(self.on_call, serializer);
         <bool>::sse_encode(self.favourite, serializer);
         <String>::sse_encode(self.dial, serializer);
+        <Option<String>>::sse_encode(self.location, serializer);
     }
 }
 

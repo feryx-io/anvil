@@ -1393,8 +1393,12 @@ class Person {
   final bool onCall;
   final bool favourite;
 
-  /// What to dial.
+  /// What to dial: the extension, or — at another location of a tenant
+  /// numbering by location — its site code form.
   final String dial;
+
+  /// Their extension's location, in a tenant numbering by location.
+  final String? location;
 
   const Person({
     required this.key,
@@ -1407,6 +1411,7 @@ class Person {
     required this.onCall,
     required this.favourite,
     required this.dial,
+    this.location,
   });
 
   @override
@@ -1420,7 +1425,8 @@ class Person {
       presenceLabel.hashCode ^
       onCall.hashCode ^
       favourite.hashCode ^
-      dial.hashCode;
+      dial.hashCode ^
+      location.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1436,7 +1442,8 @@ class Person {
           presenceLabel == other.presenceLabel &&
           onCall == other.onCall &&
           favourite == other.favourite &&
-          dial == other.dial;
+          dial == other.dial &&
+          location == other.location;
 }
 
 /// What changed: the screen redraws from [`phone_state`] and may say why.

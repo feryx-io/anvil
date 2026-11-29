@@ -110,6 +110,8 @@ pub(crate) fn person(e: &DirectoryEntry, favourite: impl Fn(&str) -> bool) -> Op
         presence: e.presence.clone(),
         presence_label: e.presence_label.clone(),
         on_call: false,
+        dial_string: e.dial.clone(),
+        location: e.location.clone(),
     })
 }
 
@@ -511,5 +513,33 @@ mod tests {
         .unwrap();
         let q = person(&queue, |_| false).unwrap();
         assert_eq!((q.key.as_str(), q.name.as_str()), ("5000", "5000"));
+    }
+
+    /// FCP's `docs/LOCATION_DIAL_PLANS.md` A1: in a tenant numbering by
+    /// location, someone at another location is dialed by the site code
+    /// form FCP gives, and shown with their location; with no dial string
+    /// a location's person is dialed by name, never by a bare extension
+    /// another location may share.
+    #[test]
+    fn another_locations_person_is_dialed_by_site_code() {
+        let entry: DirectoryEntry = serde_json::from_value(serde_json::json!({
+            "kind": "user", "user_id": "u2", "username": "bob",
+            "display_name": "Bob", "extension": "101", "dial": "84101",
+            "location": "Branch", "email": null, "department": null,
+            "job_title": null, "presence": null, "presence_note": null,
+        }))
+        .unwrap();
+        let p = person(&entry, |_| false).unwrap();
+        assert_eq!(p.dial(), "84101");
+        assert_eq!(p.location.as_deref(), Some("Branch"));
+
+        let no_code: DirectoryEntry = serde_json::from_value(serde_json::json!({
+            "kind": "user", "user_id": "u3", "username": "cid",
+            "display_name": "Cid", "extension": "101", "location": "Plant",
+            "email": null, "department": null, "job_title": null,
+            "presence": null, "presence_note": null,
+        }))
+        .unwrap();
+        assert_eq!(person(&no_code, |_| false).unwrap().dial(), "cid");
     }
 }
