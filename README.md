@@ -84,7 +84,7 @@ cargo run -p anvil-cli -- events
 
 ## Installing the app
 
-Each release on the GitHub release page has the app for every desktop:
+Each release on the GitHub release page has the app for every desktop and Android:
 
 | | File | |
 |---|---|---|
@@ -92,12 +92,17 @@ Each release on the GitHub release page has the app for every desktop:
 | macOS | `Anvil-vX.Y.Z-macos.dmg` | drag Anvil to Applications; Apple Silicon and Intel |
 | Debian, Ubuntu | `anvil_vX.Y.Z_amd64.deb` | `sudo apt install ./anvil_vX.Y.Z_amd64.deb` |
 | Any Linux | `Anvil-vX.Y.Z-x86_64.AppImage` | `chmod +x` it and run it in place |
+| Android 8.0+ | `Anvil-vX.Y.Z-android.apk` | open it on the phone, allowing installs from your browser or file manager when asked |
 
 Check a download against `SHA256SUMS`. Once installed, the app updates
 itself from new releases (Windows, AppImage): it checks a manifest signed
 with Anvil's release key and the downloaded file's SHA-256 before it
 installs anything. The .deb and macOS tell you of a new release and give you
-the file. Nothing is code-signed yet: Windows
+the file. On Android, install the next release's APK over the app: every
+release is signed with the same key (its SHA-256 certificate fingerprint is
+in `app/packaging/android-cert.sha256`, and the release checks it), so the
+app and its sign-in are kept. Push notifications need the Firebase build
+values (`ANVIL_FCM_*`), which the release does not have yet. Nothing is code-signed yet: Windows
 SmartScreen asks before the first run, and on macOS the first start is a
 right-click → Open. On Linux the tray needs an AppIndicator host (GNOME
 needs the AppIndicator extension).

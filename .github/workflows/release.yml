@@ -507,9 +507,94 @@ jobs:
           name: release-app-macos
           path: dist/
 
+  app-android:
+    name: The app for Android
+    needs: version
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      # Four ABIs of the Rust core: more than the runner's free disk without
+      # what Android doesn't need.
+      - name: Free disk space
+        working-directory: .
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> app/build"
+      # The release key on a tag, checked against the certificate the
+      # repository names (packaging/android-cert.sha256): an installed app
+      # takes updates only under the key it was installed with. Elsewhere a
+      # throwaway key proves the same steps.
+      - name: The signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          store="$RUNNER_TEMP/anvil-release.p12"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+              echo "::error::the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets are not set"
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE" | base64 -d > "$store"
+          else
+            PASSWORD=$(openssl rand -hex 16)
+            ALIAS=anvil
+            echo "::add-mask::$PASSWORD"
+            keytool -genkeypair -keystore "$store" -storetype PKCS12 -storepass "$PASSWORD" \
+              -keypass "$PASSWORD" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 1 \
+              -dname "CN=Anvil throwaway" >/dev/null
+          fi
+          {
+            echo "ANVIL_ANDROID_KEYSTORE=$store"
+            echo "ANVIL_ANDROID_KEYSTORE_PASSWORD=$PASSWORD"
+            echo "ANVIL_ANDROID_KEY_ALIAS=${ALIAS:-anvil}"
+          } >> "$GITHUB_ENV"
+      - run: flutter pub get
+      - run: >-
+          flutter build apk --release
+          --build-name ${{ needs.version.outputs.version }}
+          --build-number ${{ github.run_number }}
+      - name: Checked and named
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          signed=$(grep -m1 'SHA-256 digest' certs.txt | awk '{print $NF}')
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            expected=$(tr -d ':[:space:]' < packaging/android-cert.sha256 | tr 'A-F' 'a-f')
+            if [ "$signed" != "$expected" ]; then
+              echo "::error::the APK is signed by $signed, not the release key $expected"
+              exit 1
+            fi
+          fi
+          rm -f "$ANVIL_ANDROID_KEYSTORE"
+          mkdir -p ../dist
+          cp "$apk" "../dist/Anvil-${{ needs.version.outputs.label }}-android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-app-android
+          path: dist/
+
   publish:
     name: Publish the release
-    needs: [version, cli-windows, app-linux, app-windows, app-macos]
+    needs: [version, cli-windows, app-linux, app-windows, app-macos, app-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -561,11 +646,12 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --title "Anvil $GITHUB_REF_NAME" --notes-file - <<NOTES
-          The Anvil app for Windows, macOS and Linux, and anvil-cli for Windows.
+          The Anvil app for Windows, macOS, Linux and Android, and anvil-cli for Windows.
 
           - **Windows**: \`Anvil-$GITHUB_REF_NAME-windows-x86_64-setup.exe\` installs for you alone, no administrator needed.
           - **macOS**: open \`Anvil-$GITHUB_REF_NAME-macos.dmg\` and drag Anvil to Applications (Apple Silicon and Intel).
           - **Linux**: \`anvil_${GITHUB_REF_NAME}_amd64.deb\` for Debian and Ubuntu, or \`Anvil-$GITHUB_REF_NAME-x86_64.AppImage\` to run in place (a tray needs an AppIndicator host).
+          - **Android** (8.0 and later): install \`Anvil-$GITHUB_REF_NAME-android.apk\` on the phone, allowing installs from your browser or file manager when asked. Updates install over it.
           - **anvil-cli** for Windows: unzip and run \`anvil-cli.exe login https://your-fcp-server\`.
 
           Nothing is code-signed yet: Windows SmartScreen asks before the first run, and macOS needs a right-click → Open the first time. Check downloads against \`SHA256SUMS\`.
