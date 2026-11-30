@@ -567,10 +567,23 @@ jobs:
             echo "ANVIL_ANDROID_KEY_ALIAS=${ALIAS:-anvil}"
           } >> "$GITHUB_ENV"
       - run: flutter pub get
-      - run: >-
-          flutter build apk --release
-          --build-name ${{ needs.version.outputs.version }}
-          --build-number ${{ github.run_number }}
+      # Firebase (the publisher's project) for push: the values a
+      # google-services.json would hold. A tag refuses to build without them,
+      # since an app without them is never woken for a call.
+      - name: The build
+        env:
+          ANVIL_FCM_APP_ID: ${{ secrets.ANVIL_FCM_APP_ID }}
+          ANVIL_FCM_SENDER_ID: ${{ secrets.ANVIL_FCM_SENDER_ID }}
+          ANVIL_FCM_API_KEY: ${{ secrets.ANVIL_FCM_API_KEY }}
+          ANVIL_FCM_PROJECT_ID: ${{ secrets.ANVIL_FCM_PROJECT_ID }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] && [ -z "$ANVIL_FCM_APP_ID" ]; then
+            echo "::error::the ANVIL_FCM_* secrets are not set"
+            exit 1
+          fi
+          flutter build apk --release \
+            --build-name ${{ needs.version.outputs.version }} \
+            --build-number ${{ github.run_number }}
       - name: Checked and named
         run: |
           apk=build/app/outputs/flutter-apk/app-release.apk
