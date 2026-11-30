@@ -57,11 +57,29 @@ android {
         resValues = true
     }
 
+    // The release key (a PKCS12 keystore) from the environment or `-P`:
+    // the release workflow decodes ANDROID_KEYSTORE_BASE64 to a file and
+    // names it. Without one, as in a pull request or `flutter run
+    // --release`, the release build is signed with the debug key, which no
+    // published APK may be: an installed app takes updates only under the
+    // key it was installed with.
+    val releaseKeystore = buildValue("ANVIL_ANDROID_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storeType = "pkcs12"
+                storePassword = buildValue("ANVIL_ANDROID_KEYSTORE_PASSWORD")
+                    ?: throw GradleException("ANVIL_ANDROID_KEYSTORE_PASSWORD is needed with ANVIL_ANDROID_KEYSTORE")
+                keyAlias = buildValue("ANVIL_ANDROID_KEY_ALIAS") ?: "anvil"
+                keyPassword = buildValue("ANVIL_ANDROID_KEY_PASSWORD") ?: storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 }

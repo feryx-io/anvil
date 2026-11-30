@@ -150,7 +150,7 @@ jobs:
         with:
           workspaces: ". -> app/build"
       - run: flutter pub get
-      # Signed with the debug key until the app has an upload key (U5).
+      # Signed with the debug key here; release.yml signs with the release key.
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
