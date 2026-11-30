@@ -101,8 +101,9 @@ installs anything. The .deb and macOS tell you of a new release and give you
 the file. On Android, install the next release's APK over the app: every
 release is signed with the same key (its SHA-256 certificate fingerprint is
 in `app/packaging/android-cert.sha256`, and the release checks it), so the
-app and its sign-in are kept. Push notifications need the Firebase build
-values (`ANVIL_FCM_*`), which the release does not have yet. Nothing is code-signed yet: Windows
+app and its sign-in are kept. The APK is built with Anvil's Firebase
+project, so FCP can wake it for a call once the call manager has that
+project's `[[push.fcm]]` credentials. Nothing is code-signed yet: Windows
 SmartScreen asks before the first run, and on macOS the first start is a
 right-click → Open. On Linux the tray needs an AppIndicator host (GNOME
 needs the AppIndicator extension).
