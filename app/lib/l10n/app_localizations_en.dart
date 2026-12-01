@@ -1078,6 +1078,23 @@ class StringsEn extends Strings {
   String get settingsDiagnostics => 'Diagnostics';
 
   @override
+  String settingsAbout(String name) {
+    return 'About $name';
+  }
+
+  @override
+  String get linkWebsite => 'Website';
+
+  @override
+  String get linkSupport => 'Support';
+
+  @override
+  String get linkPrivacy => 'Privacy policy';
+
+  @override
+  String get linkTerms => 'Terms of service';
+
+  @override
   String get captureCalls => 'Capture calls';
 
   @override

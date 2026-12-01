@@ -2024,6 +2024,36 @@ abstract class Strings {
   /// **'Diagnostics'**
   String get settingsDiagnostics;
 
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {name}'**
+  String settingsAbout(String name);
+
+  /// No description provided for @linkWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get linkWebsite;
+
+  /// No description provided for @linkSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get linkSupport;
+
+  /// No description provided for @linkPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get linkPrivacy;
+
+  /// No description provided for @linkTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get linkTerms;
+
   /// No description provided for @captureCalls.
   ///
   /// In en, this message translates to:

@@ -3699,8 +3699,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PhoneState dco_decode_phone_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 37)
-      throw Exception('unexpected arr length: expect 37 but see ${arr.length}');
+    if (arr.length != 41)
+      throw Exception('unexpected arr length: expect 41 but see ${arr.length}');
     return PhoneState(
       aor: dco_decode_String(arr[0]),
       registration: dco_decode_registration(arr[1]),
@@ -3713,32 +3713,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       brandPrimary: dco_decode_opt_String(arr[8]),
       brandLogo: dco_decode_opt_list_prim_u_8_strict(arr[9]),
       brandIcon: dco_decode_opt_list_prim_u_8_strict(arr[10]),
-      calling: dco_decode_opt_box_autoadd_calling_settings(arr[11]),
-      recents: dco_decode_list_recent(arr[12]),
-      people: dco_decode_list_person(arr[13]),
-      voicemail: dco_decode_list_voicemail(arr[14]),
-      inputs: dco_decode_list_audio_device(arr[15]),
-      outputs: dco_decode_list_audio_device(arr[16]),
-      input: dco_decode_opt_String(arr[17]),
-      output: dco_decode_opt_String(arr[18]),
-      ringDevice: dco_decode_opt_String(arr[19]),
-      ringtones: dco_decode_list_ringtone(arr[20]),
-      ringtone: dco_decode_String(arr[21]),
-      echoCancellation: dco_decode_opt_box_autoadd_bool(arr[22]),
-      noiseSuppression: dco_decode_opt_box_autoadd_bool(arr[23]),
-      microphoneVolume: dco_decode_opt_box_autoadd_u_16(arr[24]),
-      speakerVolume: dco_decode_opt_box_autoadd_u_16(arr[25]),
-      playing: dco_decode_opt_String(arr[26]),
-      mayRecord: dco_decode_bool(arr[27]),
-      contacts: dco_decode_list_contact(arr[28]),
-      directoryListed: dco_decode_opt_box_autoadd_bool(arr[29]),
-      mayChangeDirectoryListing: dco_decode_bool(arr[30]),
-      presence: dco_decode_opt_box_autoadd_my_presence(arr[31]),
-      audioTest: dco_decode_opt_String(arr[32]),
-      audioTestLevel: dco_decode_u_8(arr[33]),
-      capture: dco_decode_capture_info(arr[34]),
-      video: dco_decode_video_info(arr[35]),
-      meetings: dco_decode_list_meeting(arr[36]),
+      brandSupport: dco_decode_opt_String(arr[11]),
+      brandPrivacy: dco_decode_opt_String(arr[12]),
+      brandTerms: dco_decode_opt_String(arr[13]),
+      brandWebsite: dco_decode_opt_String(arr[14]),
+      calling: dco_decode_opt_box_autoadd_calling_settings(arr[15]),
+      recents: dco_decode_list_recent(arr[16]),
+      people: dco_decode_list_person(arr[17]),
+      voicemail: dco_decode_list_voicemail(arr[18]),
+      inputs: dco_decode_list_audio_device(arr[19]),
+      outputs: dco_decode_list_audio_device(arr[20]),
+      input: dco_decode_opt_String(arr[21]),
+      output: dco_decode_opt_String(arr[22]),
+      ringDevice: dco_decode_opt_String(arr[23]),
+      ringtones: dco_decode_list_ringtone(arr[24]),
+      ringtone: dco_decode_String(arr[25]),
+      echoCancellation: dco_decode_opt_box_autoadd_bool(arr[26]),
+      noiseSuppression: dco_decode_opt_box_autoadd_bool(arr[27]),
+      microphoneVolume: dco_decode_opt_box_autoadd_u_16(arr[28]),
+      speakerVolume: dco_decode_opt_box_autoadd_u_16(arr[29]),
+      playing: dco_decode_opt_String(arr[30]),
+      mayRecord: dco_decode_bool(arr[31]),
+      contacts: dco_decode_list_contact(arr[32]),
+      directoryListed: dco_decode_opt_box_autoadd_bool(arr[33]),
+      mayChangeDirectoryListing: dco_decode_bool(arr[34]),
+      presence: dco_decode_opt_box_autoadd_my_presence(arr[35]),
+      audioTest: dco_decode_opt_String(arr[36]),
+      audioTestLevel: dco_decode_u_8(arr[37]),
+      capture: dco_decode_capture_info(arr[38]),
+      video: dco_decode_video_info(arr[39]),
+      meetings: dco_decode_list_meeting(arr[40]),
     );
   }
 
@@ -5175,6 +5179,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_brandPrimary = sse_decode_opt_String(deserializer);
     var var_brandLogo = sse_decode_opt_list_prim_u_8_strict(deserializer);
     var var_brandIcon = sse_decode_opt_list_prim_u_8_strict(deserializer);
+    var var_brandSupport = sse_decode_opt_String(deserializer);
+    var var_brandPrivacy = sse_decode_opt_String(deserializer);
+    var var_brandTerms = sse_decode_opt_String(deserializer);
+    var var_brandWebsite = sse_decode_opt_String(deserializer);
     var var_calling = sse_decode_opt_box_autoadd_calling_settings(deserializer);
     var var_recents = sse_decode_list_recent(deserializer);
     var var_people = sse_decode_list_person(deserializer);
@@ -5213,6 +5221,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       brandPrimary: var_brandPrimary,
       brandLogo: var_brandLogo,
       brandIcon: var_brandIcon,
+      brandSupport: var_brandSupport,
+      brandPrivacy: var_brandPrivacy,
+      brandTerms: var_brandTerms,
+      brandWebsite: var_brandWebsite,
       calling: var_calling,
       recents: var_recents,
       people: var_people,
@@ -6582,6 +6594,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.brandPrimary, serializer);
     sse_encode_opt_list_prim_u_8_strict(self.brandLogo, serializer);
     sse_encode_opt_list_prim_u_8_strict(self.brandIcon, serializer);
+    sse_encode_opt_String(self.brandSupport, serializer);
+    sse_encode_opt_String(self.brandPrivacy, serializer);
+    sse_encode_opt_String(self.brandTerms, serializer);
+    sse_encode_opt_String(self.brandWebsite, serializer);
     sse_encode_opt_box_autoadd_calling_settings(self.calling, serializer);
     sse_encode_list_recent(self.recents, serializer);
     sse_encode_list_person(self.people, serializer);

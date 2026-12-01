@@ -20,9 +20,21 @@ import '../phone/phone_api.dart';
 import '../phone/phone_model.dart';
 import 'audio_controls.dart';
 
+/// Open a brand's link in the system's browser.
+Future<void> _openExternal(String url) async {
+  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+}
+
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.model});
+  const SettingsPage({
+    super.key,
+    required this.model,
+    this.openUrl = _openExternal,
+  });
   final PhoneModel model;
+
+  /// How a brand's link is opened (the browser; a test's own).
+  final Future<void> Function(String url) openUrl;
 
   String _label(Strings s, Forward when) => switch (when) {
     Forward.all => s.forwardAll,
@@ -310,6 +322,40 @@ class SettingsPage extends StatelessWidget {
             label: Text(s.signOut),
           ),
         ),
+        // The organisation's links, from its brand (FCP's BRANDING.md).
+        if (!snap.brandLinks.isEmpty) ...[
+          header(s.settingsAbout(model.brandName ?? s.appName)),
+          for (final (key, icon, label, url) in [
+            ('website', Icons.language, s.linkWebsite, snap.brandLinks.website),
+            (
+              'support',
+              Icons.support_agent,
+              s.linkSupport,
+              snap.brandLinks.support,
+            ),
+            (
+              'privacy',
+              Icons.privacy_tip_outlined,
+              s.linkPrivacy,
+              snap.brandLinks.privacy,
+            ),
+            (
+              'terms',
+              Icons.description_outlined,
+              s.linkTerms,
+              snap.brandLinks.terms,
+            ),
+          ])
+            if (url != null)
+              ListTile(
+                key: Key('brandLink-$key'),
+                leading: Icon(icon),
+                title: Text(label),
+                subtitle: Text(url),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => openUrl(url),
+              ),
+        ],
       ],
     );
   }

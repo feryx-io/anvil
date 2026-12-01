@@ -1104,6 +1104,47 @@ void main() {
     },
   );
 
+  testWidgets('settings show the organisation\'s links from its brand', (
+    tester,
+  ) async {
+    await signedIn(
+      tester,
+      seed: (s) => withData(s).copyWith(
+        brandName: 'Acme Voice',
+        brandLinks: const BrandLinks(
+          website: 'https://acme.example',
+          support: 'https://acme.example/help',
+          terms: 'https://acme.example/terms',
+        ),
+      ),
+    );
+    await go(tester, 'Settings');
+    await tester.dragUntilVisible(
+      find.byKey(const Key('brandLink-terms')),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('About Acme Voice'), findsOneWidget);
+    expect(find.text('https://acme.example'), findsOneWidget);
+    expect(find.text('https://acme.example/help'), findsOneWidget);
+    expect(find.text('Terms of service'), findsOneWidget);
+    // A link the tenant did not give is not offered.
+    expect(find.byKey(const Key('brandLink-privacy')), findsNothing);
+  });
+
+  testWidgets('settings show no about section without links', (tester) async {
+    await signedIn(tester);
+    await go(tester, 'Settings');
+    await tester.dragUntilVisible(
+      find.byKey(const Key('signOut')),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('brandLink-website')), findsNothing);
+  });
+
   testWidgets('settings show where the log file is, to copy', (tester) async {
     final phone = await signedIn(tester);
     phone.logPath = '/support/anvil.log';

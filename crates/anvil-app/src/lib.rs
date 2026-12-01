@@ -46,10 +46,10 @@ pub use clip::{decode_wav, Clip};
 pub use command::{AudienceAction, AudioKind, Command, Imported, Response, RoomAction};
 pub use state::{
     AppearanceView, AudioDevice, AudioDevices, AudioProcessing, AudioTest, AudioTestStage,
-    AudioVolume, Brand, CallState, CallVideoView, CallView, CameraView, Change, ChatItem, Contact,
-    ContactNumber, Direction, DirectoryListing, H264View, LineView, MessageWaiting, MyPresence,
-    OwnStatus, Person, Push, Quality, QuestionItem, Recent, Registration, Ringtone, RoomMemberView,
-    RoomStreamView, RoomView, State, VideoState, Voicemail,
+    AudioVolume, Brand, BrandLinks, CallState, CallVideoView, CallView, CameraView, Change,
+    ChatItem, Contact, ContactNumber, Direction, DirectoryListing, H264View, LineView,
+    MessageWaiting, MyPresence, OwnStatus, Person, Push, Quality, QuestionItem, Recent,
+    Registration, Ringtone, RoomMemberView, RoomStreamView, RoomView, State, VideoState, Voicemail,
 };
 pub use video::OpenH264;
 
@@ -1636,6 +1636,7 @@ impl Inner {
                 .as_ref()
                 .map(|a| a.bytes.clone())
                 .filter(|b| !b.is_empty()),
+            links: brand_links(&profile.links),
         };
         let app_name = Some(brand.app_name.clone());
         self.state.lock().brand = Some(brand);
@@ -2453,6 +2454,22 @@ fn phone_number(t: &str) -> Option<String> {
 }
 
 /// The key a letter is on (ITU E.161).
+/// A brand's links as the app shows them: only `https://` URLs.
+fn brand_links(links: &anvil_core::brand::BrandLinks) -> state::BrandLinks {
+    let https = |l: &Option<String>| {
+        l.as_deref()
+            .map(str::trim)
+            .filter(|u| u.starts_with("https://") && u.len() > "https://".len())
+            .map(str::to_string)
+    };
+    state::BrandLinks {
+        support: https(&links.support),
+        privacy: https(&links.privacy),
+        terms: https(&links.terms),
+        website: https(&links.website),
+    }
+}
+
 fn keypad_digit(letter: char) -> char {
     match letter.to_ascii_uppercase() {
         'A'..='C' => '2',
@@ -2480,6 +2497,20 @@ fn new_contact_id() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_brand_s_links_are_shown_only_when_https() {
+        let links = brand_links(&anvil_core::brand::BrandLinks {
+            support: Some(" https://acme.example/help ".into()),
+            privacy: Some("http://acme.example/privacy".into()),
+            terms: Some("https://".into()),
+            website: Some("javascript:alert(1)".into()),
+        });
+        assert_eq!(links.support.as_deref(), Some("https://acme.example/help"));
+        assert_eq!(links.privacy, None);
+        assert_eq!(links.terms, None);
+        assert_eq!(links.website, None);
+    }
 
     #[test]
     fn a_bare_number_is_dialled_in_the_accounts_domain() {

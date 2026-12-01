@@ -628,6 +628,18 @@
   },
   "capturingNow": "Capturing",
   "settingsDiagnostics": "Diagnostics",
+  "settingsAbout": "About {name}",
+  "@settingsAbout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkWebsite": "Website",
+  "linkSupport": "Support",
+  "linkPrivacy": "Privacy policy",
+  "linkTerms": "Terms of service",
   "captureCalls": "Capture calls",
   "captureCallsSubtitle": "Each captured call is saved on this device and uploaded to your organisation for troubleshooting. It holds the call's signalling and audio.",
   "captureAllowedUntil": "Your organisation allows this until {date}.",

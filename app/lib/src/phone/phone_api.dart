@@ -1264,6 +1264,20 @@ class CallingSettings {
 enum Forward { all, busy, noAnswer, unreachable }
 
 /// A change to the calling settings: each field left null is kept, and an
+
+/// A brand's links: each an `https://` URL or none.
+class BrandLinks {
+  const BrandLinks({this.support, this.privacy, this.terms, this.website});
+
+  final String? support;
+  final String? privacy;
+  final String? terms;
+  final String? website;
+
+  bool get isEmpty =>
+      support == null && privacy == null && terms == null && website == null;
+}
+
 /// empty forward clears it.
 class CallingChange {
   const CallingChange({
@@ -1304,6 +1318,7 @@ class PhoneSnapshot {
     this.brandPrimary,
     this.brandLogo,
     this.brandIcon,
+    this.brandLinks = const BrandLinks(),
     this.calling,
     this.recents = const [],
     this.people = const [],
@@ -1351,6 +1366,9 @@ class PhoneSnapshot {
   final int? brandPrimary;
   final Uint8List? brandLogo;
   final Uint8List? brandIcon;
+
+  /// The tenant's support, privacy, terms and website links.
+  final BrandLinks brandLinks;
 
   /// Signed in to FCP: the calling settings, once read.
   final CallingSettings? calling;
@@ -1480,6 +1498,7 @@ class PhoneSnapshot {
     String? brandName,
     int? brandPrimary,
     Uint8List? brandIcon,
+    BrandLinks? brandLinks,
     bool clearBrand = false,
     CallingSettings? calling,
     List<RecentCall>? recents,
@@ -1524,6 +1543,7 @@ class PhoneSnapshot {
     brandPrimary: clearBrand ? null : brandPrimary ?? this.brandPrimary,
     brandLogo: clearBrand ? null : brandLogo,
     brandIcon: clearBrand ? null : brandIcon ?? this.brandIcon,
+    brandLinks: clearBrand ? const BrandLinks() : brandLinks ?? this.brandLinks,
     calling: calling ?? this.calling,
     recents: recents ?? this.recents,
     people: people ?? this.people,
