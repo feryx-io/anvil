@@ -380,6 +380,77 @@ class StringsEn extends Strings {
   String get forwardRingSeconds => 'Ring for (seconds)';
 
   @override
+  String get findMe => 'Find me';
+
+  @override
+  String get findMeOff => 'Off';
+
+  @override
+  String get findMeExplained =>
+      'When your phones are not answered, ring other phones and numbers one step after another before the no-answer forward. Each step\'s phones ring together.';
+
+  @override
+  String get findMeOn => 'Find me is on';
+
+  @override
+  String findMeStep(int n) {
+    return 'Step $n';
+  }
+
+  @override
+  String get findMeAddStep => 'Add step';
+
+  @override
+  String get findMeAddTarget => 'An extension, a name or +number';
+
+  @override
+  String get findMeMyPhones => 'My phones';
+
+  @override
+  String get findMeRingFor => 'Ring for';
+
+  @override
+  String findMeSeconds(int secs) {
+    return '$secs seconds';
+  }
+
+  @override
+  String get findMeConfirm => 'Ask whoever answers to press 1';
+
+  @override
+  String get findMeConfirmSubtitle =>
+      'So a mobile\'s voicemail does not take the call';
+
+  @override
+  String get findMeMoveUp => 'Move up';
+
+  @override
+  String get findMeMoveDown => 'Move down';
+
+  @override
+  String get findMeRemoveStep => 'Remove step';
+
+  @override
+  String get findMeEmptyStep =>
+      'Add who this step rings; a step with no one is left out.';
+
+  @override
+  String get findMeTypeSomething => 'Type an extension, a name or a number.';
+
+  @override
+  String get findMeNotVoicemail =>
+      'A find-me step rings people and phones: not voicemail, a flow or a queue.';
+
+  @override
+  String get findMeInternational =>
+      'Give an outside number in international form, starting with + and the country code.';
+
+  @override
+  String findMeUnknown(String text) {
+    return '\"$text\" is not an extension, a number or someone in the directory.';
+  }
+
+  @override
   String get saveButton => 'Save';
 
   @override

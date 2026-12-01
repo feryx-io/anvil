@@ -19,6 +19,7 @@ import '../desktop/idle.dart';
 import '../phone/phone_api.dart';
 import '../phone/phone_model.dart';
 import 'audio_controls.dart';
+import 'find_me.dart';
 
 /// Open a brand's link in the system's browser.
 Future<void> _openExternal(String url) async {
@@ -58,6 +59,20 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (change != null) await model.run(() => model.api.setCalling(change));
+  }
+
+  Future<void> _editFindMe(
+    BuildContext context,
+    CallingSettings calling,
+    List<Person> people,
+  ) async {
+    final kept = await showDialog<FindMe>(
+      context: context,
+      builder: (_) => FindMeDialog(current: calling.findMe, people: people),
+    );
+    if (kept != null && kept != calling.findMe) {
+      await model.run(() => model.api.setCalling(CallingChange(findMe: kept)));
+    }
   }
 
   @override
@@ -143,6 +158,14 @@ class SettingsPage extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _editForward(context, when, calling),
             ),
+          ListTile(
+            key: const Key('findMe'),
+            leading: const Icon(Icons.call_split),
+            title: Text(s.findMe),
+            subtitle: Text(findMeSummary(calling.findMe, snap.people, s)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editFindMe(context, calling, snap.people),
+          ),
         ],
         // Captures only while the organisation allows this app (FCP's
         // CALL_DIAGNOSTICS §3); those already kept can always be deleted.

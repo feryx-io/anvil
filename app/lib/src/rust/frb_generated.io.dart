@@ -68,6 +68,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Contact dco_decode_box_autoadd_contact(dynamic raw);
 
   @protected
+  FindMe dco_decode_box_autoadd_find_me(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
@@ -134,6 +137,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Direction dco_decode_direction(dynamic raw);
 
   @protected
+  FindMe dco_decode_find_me(dynamic raw);
+
+  @protected
+  FindMeStep dco_decode_find_me_step(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -168,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ContactNumber> dco_decode_list_contact_number(dynamic raw);
+
+  @protected
+  List<FindMeStep> dco_decode_list_find_me_step(dynamic raw);
 
   @protected
   List<Line> dco_decode_list_line(dynamic raw);
@@ -240,6 +252,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CallingSettings? dco_decode_opt_box_autoadd_calling_settings(dynamic raw);
+
+  @protected
+  FindMe? dco_decode_opt_box_autoadd_find_me(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -415,6 +430,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Contact sse_decode_box_autoadd_contact(SseDeserializer deserializer);
 
   @protected
+  FindMe sse_decode_box_autoadd_find_me(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
@@ -483,6 +501,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Direction sse_decode_direction(SseDeserializer deserializer);
 
   @protected
+  FindMe sse_decode_find_me(SseDeserializer deserializer);
+
+  @protected
+  FindMeStep sse_decode_find_me_step(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -523,6 +547,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ContactNumber> sse_decode_list_contact_number(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FindMeStep> sse_decode_list_find_me_step(SseDeserializer deserializer);
 
   @protected
   List<Line> sse_decode_list_line(SseDeserializer deserializer);
@@ -603,6 +630,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CallingSettings? sse_decode_opt_box_autoadd_calling_settings(
     SseDeserializer deserializer,
   );
+
+  @protected
+  FindMe? sse_decode_opt_box_autoadd_find_me(SseDeserializer deserializer);
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
@@ -793,6 +823,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_contact(Contact self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_find_me(FindMe self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
     SseSerializer serializer,
@@ -883,6 +916,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_direction(Direction self, SseSerializer serializer);
 
   @protected
+  void sse_encode_find_me(FindMe self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_find_me_step(FindMeStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -930,6 +969,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_contact_number(
     List<ContactNumber> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_find_me_step(
+    List<FindMeStep> self,
     SseSerializer serializer,
   );
 
@@ -1044,6 +1089,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_calling_settings(
     CallingSettings? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_find_me(
+    FindMe? self,
     SseSerializer serializer,
   );
 

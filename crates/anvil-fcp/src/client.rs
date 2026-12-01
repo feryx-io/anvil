@@ -184,7 +184,41 @@ pub struct CallingSettings {
     pub forward_no_answer: Option<String>,
     pub forward_unreachable: Option<String>,
     pub no_answer_secs: Option<u32>,
+    /// Steps rung one after another once the user's phones go unanswered
+    /// (FCP's `docs/ENTERPRISE_CALLING.md` §3.4); absent from an older FCP.
+    #[serde(default)]
+    pub find_me: FindMe,
 }
+
+/// A user's find-me: steps rung one after another before the no-answer
+/// forward.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindMe {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub steps: Vec<FindMeStep>,
+}
+
+/// One find-me step: these targets rung together for `ring_secs`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindMeStep {
+    /// `devices` (the user's own phones), an extension, a `+number`, or
+    /// FCP's `ext:`/`number:` forms.
+    pub targets: Vec<String>,
+    #[serde(default = "default_step_secs")]
+    pub ring_secs: u32,
+    /// Whoever answers must press 1 before the call is theirs.
+    #[serde(default)]
+    pub confirm: bool,
+}
+
+fn default_step_secs() -> u32 {
+    20
+}
+
+/// The most steps FCP takes.
+pub const MAX_FIND_ME_STEPS: usize = 5;
 
 /// A change to the calling settings: each field left out is kept. A
 /// forward is cleared with an empty string.
@@ -204,6 +238,9 @@ pub struct CallingUpdate {
     pub forward_unreachable: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub no_answer_secs: Option<u32>,
+    /// The whole find-me, replacing what FCP has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub find_me: Option<FindMe>,
 }
 
 /// FCP, through the app's session.

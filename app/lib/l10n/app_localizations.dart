@@ -771,6 +771,126 @@ abstract class Strings {
   /// **'Ring for (seconds)'**
   String get forwardRingSeconds;
 
+  /// No description provided for @findMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Find me'**
+  String get findMe;
+
+  /// No description provided for @findMeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get findMeOff;
+
+  /// No description provided for @findMeExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'When your phones are not answered, ring other phones and numbers one step after another before the no-answer forward. Each step\'s phones ring together.'**
+  String get findMeExplained;
+
+  /// No description provided for @findMeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Find me is on'**
+  String get findMeOn;
+
+  /// No description provided for @findMeStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}'**
+  String findMeStep(int n);
+
+  /// No description provided for @findMeAddStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step'**
+  String get findMeAddStep;
+
+  /// No description provided for @findMeAddTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'An extension, a name or +number'**
+  String get findMeAddTarget;
+
+  /// No description provided for @findMeMyPhones.
+  ///
+  /// In en, this message translates to:
+  /// **'My phones'**
+  String get findMeMyPhones;
+
+  /// No description provided for @findMeRingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring for'**
+  String get findMeRingFor;
+
+  /// No description provided for @findMeSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{secs} seconds'**
+  String findMeSeconds(int secs);
+
+  /// No description provided for @findMeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask whoever answers to press 1'**
+  String get findMeConfirm;
+
+  /// No description provided for @findMeConfirmSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'So a mobile\'s voicemail does not take the call'**
+  String get findMeConfirmSubtitle;
+
+  /// No description provided for @findMeMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get findMeMoveUp;
+
+  /// No description provided for @findMeMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get findMeMoveDown;
+
+  /// No description provided for @findMeRemoveStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step'**
+  String get findMeRemoveStep;
+
+  /// No description provided for @findMeEmptyStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add who this step rings; a step with no one is left out.'**
+  String get findMeEmptyStep;
+
+  /// No description provided for @findMeTypeSomething.
+  ///
+  /// In en, this message translates to:
+  /// **'Type an extension, a name or a number.'**
+  String get findMeTypeSomething;
+
+  /// No description provided for @findMeNotVoicemail.
+  ///
+  /// In en, this message translates to:
+  /// **'A find-me step rings people and phones: not voicemail, a flow or a queue.'**
+  String get findMeNotVoicemail;
+
+  /// No description provided for @findMeInternational.
+  ///
+  /// In en, this message translates to:
+  /// **'Give an outside number in international form, starting with + and the country code.'**
+  String get findMeInternational;
+
+  /// No description provided for @findMeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{text}\" is not an extension, a number or someone in the directory.'**
+  String findMeUnknown(String text);
+
   /// No description provided for @saveButton.
   ///
   /// In en, this message translates to:

@@ -690,13 +690,32 @@ fn print_change(change: &anvil_app::Change) {
         }
         C::Calling { settings } => {
             let forward = |f: &Option<String>| f.as_deref().unwrap_or("-").to_string();
+            let find_me = if settings.find_me.enabled {
+                settings
+                    .find_me
+                    .steps
+                    .iter()
+                    .map(|s| {
+                        format!(
+                            "{}/{}{}",
+                            s.targets.join(","),
+                            s.ring_secs,
+                            if s.confirm { "!" } else { "" }
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            } else {
+                "off".to_string()
+            };
             println!(
-                "[calling] dnd {}, waiting {}, forward all {}, busy {}, no answer {}",
+                "[calling] dnd {}, waiting {}, forward all {}, busy {}, no answer {}, find me {}",
                 if settings.dnd { "on" } else { "off" },
                 if settings.call_waiting { "on" } else { "off" },
                 forward(&settings.forward_all),
                 forward(&settings.forward_busy),
                 forward(&settings.forward_no_answer),
+                find_me,
             )
         }
         C::Recents { missed } => println!("[recents] {missed} missed"),
