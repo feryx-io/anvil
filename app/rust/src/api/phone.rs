@@ -1035,6 +1035,11 @@ pub struct PhoneState {
     pub brand_primary: Option<String>,
     pub brand_logo: Option<Vec<u8>>,
     pub brand_icon: Option<Vec<u8>>,
+    /// The tenant's links (`https://`), shown in Settings.
+    pub brand_support: Option<String>,
+    pub brand_privacy: Option<String>,
+    pub brand_terms: Option<String>,
+    pub brand_website: Option<String>,
     /// Signed in to FCP: the calling settings, once read.
     pub calling: Option<CallingSettings>,
     /// The latest calls, newest first.
@@ -1312,6 +1317,10 @@ pub fn phone_state() -> anyhow::Result<PhoneState> {
         brand_name: s.brand.as_ref().map(|b| b.app_name.clone()),
         brand_primary: s.brand.as_ref().and_then(|b| b.primary.clone()),
         brand_logo: s.brand.as_ref().and_then(|b| b.logo.clone()),
+        brand_support: s.brand.as_ref().and_then(|b| b.links.support.clone()),
+        brand_privacy: s.brand.as_ref().and_then(|b| b.links.privacy.clone()),
+        brand_terms: s.brand.as_ref().and_then(|b| b.links.terms.clone()),
+        brand_website: s.brand.as_ref().and_then(|b| b.links.website.clone()),
         brand_icon: s.brand.and_then(|b| b.icon),
         calling: s.calling.map(|c| CallingSettings {
             dnd: c.dnd,

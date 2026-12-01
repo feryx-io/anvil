@@ -4254,6 +4254,10 @@ impl SseDecode for crate::api::phone::PhoneState {
         let mut var_brandPrimary = <Option<String>>::sse_decode(deserializer);
         let mut var_brandLogo = <Option<Vec<u8>>>::sse_decode(deserializer);
         let mut var_brandIcon = <Option<Vec<u8>>>::sse_decode(deserializer);
+        let mut var_brandSupport = <Option<String>>::sse_decode(deserializer);
+        let mut var_brandPrivacy = <Option<String>>::sse_decode(deserializer);
+        let mut var_brandTerms = <Option<String>>::sse_decode(deserializer);
+        let mut var_brandWebsite = <Option<String>>::sse_decode(deserializer);
         let mut var_calling =
             <Option<crate::api::phone::CallingSettings>>::sse_decode(deserializer);
         let mut var_recents = <Vec<crate::api::phone::Recent>>::sse_decode(deserializer);
@@ -4293,6 +4297,10 @@ impl SseDecode for crate::api::phone::PhoneState {
             brand_primary: var_brandPrimary,
             brand_logo: var_brandLogo,
             brand_icon: var_brandIcon,
+            brand_support: var_brandSupport,
+            brand_privacy: var_brandPrivacy,
+            brand_terms: var_brandTerms,
+            brand_website: var_brandWebsite,
             calling: var_calling,
             recents: var_recents,
             people: var_people,
@@ -5471,6 +5479,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::phone::PhoneState {
             self.brand_primary.into_into_dart().into_dart(),
             self.brand_logo.into_into_dart().into_dart(),
             self.brand_icon.into_into_dart().into_dart(),
+            self.brand_support.into_into_dart().into_dart(),
+            self.brand_privacy.into_into_dart().into_dart(),
+            self.brand_terms.into_into_dart().into_dart(),
+            self.brand_website.into_into_dart().into_dart(),
             self.calling.into_into_dart().into_dart(),
             self.recents.into_into_dart().into_dart(),
             self.people.into_into_dart().into_dart(),
@@ -6731,6 +6743,10 @@ impl SseEncode for crate::api::phone::PhoneState {
         <Option<String>>::sse_encode(self.brand_primary, serializer);
         <Option<Vec<u8>>>::sse_encode(self.brand_logo, serializer);
         <Option<Vec<u8>>>::sse_encode(self.brand_icon, serializer);
+        <Option<String>>::sse_encode(self.brand_support, serializer);
+        <Option<String>>::sse_encode(self.brand_privacy, serializer);
+        <Option<String>>::sse_encode(self.brand_terms, serializer);
+        <Option<String>>::sse_encode(self.brand_website, serializer);
         <Option<crate::api::phone::CallingSettings>>::sse_encode(self.calling, serializer);
         <Vec<crate::api::phone::Recent>>::sse_encode(self.recents, serializer);
         <Vec<crate::api::phone::Person>>::sse_encode(self.people, serializer);

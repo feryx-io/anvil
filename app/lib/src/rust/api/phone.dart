@@ -1496,6 +1496,12 @@ class PhoneState {
   final Uint8List? brandLogo;
   final Uint8List? brandIcon;
 
+  /// The tenant's links (`https://`), shown in Settings.
+  final String? brandSupport;
+  final String? brandPrivacy;
+  final String? brandTerms;
+  final String? brandWebsite;
+
   /// Signed in to FCP: the calling settings, once read.
   final CallingSettings? calling;
 
@@ -1574,6 +1580,10 @@ class PhoneState {
     this.brandPrimary,
     this.brandLogo,
     this.brandIcon,
+    this.brandSupport,
+    this.brandPrivacy,
+    this.brandTerms,
+    this.brandWebsite,
     this.calling,
     required this.recents,
     required this.people,
@@ -1615,6 +1625,10 @@ class PhoneState {
       brandPrimary.hashCode ^
       brandLogo.hashCode ^
       brandIcon.hashCode ^
+      brandSupport.hashCode ^
+      brandPrivacy.hashCode ^
+      brandTerms.hashCode ^
+      brandWebsite.hashCode ^
       calling.hashCode ^
       recents.hashCode ^
       people.hashCode ^
@@ -1658,6 +1672,10 @@ class PhoneState {
           brandPrimary == other.brandPrimary &&
           brandLogo == other.brandLogo &&
           brandIcon == other.brandIcon &&
+          brandSupport == other.brandSupport &&
+          brandPrivacy == other.brandPrivacy &&
+          brandTerms == other.brandTerms &&
+          brandWebsite == other.brandWebsite &&
           calling == other.calling &&
           recents == other.recents &&
           people == other.people &&

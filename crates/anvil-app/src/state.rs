@@ -467,6 +467,19 @@ pub struct Brand {
     /// sent on the control socket.
     #[serde(skip)]
     pub icon: Option<Vec<u8>>,
+    /// The tenant's support, privacy, terms and website links, shown in
+    /// Settings (`https://` only).
+    #[serde(default)]
+    pub links: BrandLinks,
+}
+
+/// A brand's links, each an `https://` URL or none.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BrandLinks {
+    pub support: Option<String>,
+    pub privacy: Option<String>,
+    pub terms: Option<String>,
+    pub website: Option<String>,
 }
 
 impl State {

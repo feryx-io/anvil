@@ -202,6 +202,12 @@ class RustPhone implements PhoneApi {
       brandPrimary: PhoneSnapshot.colorFromHex(s.brandPrimary),
       brandLogo: s.brandLogo,
       brandIcon: s.brandIcon,
+      brandLinks: BrandLinks(
+        support: s.brandSupport,
+        privacy: s.brandPrivacy,
+        terms: s.brandTerms,
+        website: s.brandWebsite,
+      ),
       calling: calling == null
           ? null
           : CallingSettings(
