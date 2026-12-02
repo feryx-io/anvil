@@ -813,6 +813,7 @@ class FakePhone implements PhoneApi {
           forwardNoAnswer: c.forwardNoAnswer,
           forwardUnreachable: c.forwardUnreachable,
           noAnswerSecs: c.noAnswerSecs,
+          findMe: c.findMe,
         ),
       ),
       'calling',
@@ -827,7 +828,8 @@ class FakePhone implements PhoneApi {
     log.add(
       'calling waiting=${change.callWaiting} all=${change.forwardAll} '
       'busy=${change.forwardBusy} noAnswer=${change.forwardNoAnswer} '
-      'unreachable=${change.forwardUnreachable} secs=${change.noAnswerSecs}',
+      'unreachable=${change.forwardUnreachable} secs=${change.noAnswerSecs}'
+      '${change.findMe == null ? '' : ' findMe=${_findMe(change.findMe!)}'}',
     );
     set(
       state.copyWith(
@@ -842,6 +844,7 @@ class FakePhone implements PhoneApi {
             c.forwardUnreachable,
           ),
           noAnswerSecs: change.noAnswerSecs ?? c.noAnswerSecs,
+          findMe: change.findMe ?? c.findMe,
         ),
       ),
       'calling',
@@ -1062,3 +1065,14 @@ class _FakeTexture implements VideoTexture {
     _closed();
   }
 }
+
+/// A find-me as the log writes it: `off`, or each step's targets, its ring
+/// time and `!` for a step that asks to press 1, as the CLI writes them.
+String _findMe(FindMe f) => !f.enabled
+    ? 'off'
+    : f.steps
+          .map(
+            (s) =>
+                '${s.targets.join(',')}/${s.ringSecs}${s.confirm ? '!' : ''}',
+          )
+          .join(' ');

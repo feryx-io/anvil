@@ -581,7 +581,8 @@ impl Command {
     /// A prompt line: `call 1002`, `answer`, `hangup 3`, `hold`, `resume`,
     /// `mute`, `unmute`, `dtmf 123#`, `transfer 1003`, `attended 1 2`,
     /// `park`, `record on`, `record off`, `dnd on`, `forward busy 1003`,
-    /// `forward all off`, `contact add 0412345678 Jo Smith`,
+    /// `forward all off`, `findme devices,+15551234567/30! 2002`,
+    /// `contact add 0412345678 Jo Smith`,
     /// `contact add account 0412345678 Jo Smith`, `contact delete <id>`,
     /// `contact import [account] <file>`, `contact export <file>`,
     /// `directory off`, `presence away`, `presence WFH 2h`,
@@ -822,6 +823,36 @@ impl Command {
                     ..Default::default()
                 },
             },
+            // `findme off`, or its steps in order: each the targets rung
+            // together, comma-separated, then `/secs` and `!` to have
+            // whoever answers press 1 (`findme devices,+15551234567/30! 2002`).
+            "findme" => {
+                let first = need(
+                    words.get(1),
+                    "off, or the steps (devices,+15551234567/30! 2002)",
+                )?;
+                let find_me = if first.eq_ignore_ascii_case("off") {
+                    anvil_fcp::FindMe::default()
+                } else {
+                    let steps = words[1..]
+                        .iter()
+                        .map(|w| find_me_step(w))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    if steps.len() > anvil_fcp::MAX_FIND_ME_STEPS {
+                        return Err(format!("at most {} steps", anvil_fcp::MAX_FIND_ME_STEPS));
+                    }
+                    anvil_fcp::FindMe {
+                        enabled: true,
+                        steps,
+                    }
+                };
+                Command::Calling {
+                    update: anvil_fcp::CallingUpdate {
+                        find_me: Some(find_me),
+                        ..Default::default()
+                    },
+                }
+            }
             "forward" => {
                 let when = need(words.get(1), "all, busy, no-answer or unreachable")?;
                 let to = need(words.get(2), "a number, or off")?;
@@ -1013,6 +1044,39 @@ fn until_of(word: &str) -> Option<String> {
 
 fn is_false(b: &bool) -> bool {
     !*b
+}
+
+/// One find-me step as the CLI writes it: targets comma-separated, then
+/// `/secs`, then `!` for a step whose answerer presses 1.
+fn find_me_step(word: &str) -> Result<anvil_fcp::FindMeStep, String> {
+    let (word, confirm) = match word.strip_suffix('!') {
+        Some(w) => (w, true),
+        None => (word, false),
+    };
+    let (targets, ring_secs) = match word.split_once('/') {
+        Some((t, secs)) => (
+            t,
+            secs.parse::<u32>()
+                .ok()
+                .filter(|s| (5..=300).contains(s))
+                .ok_or_else(|| format!("{secs:?} is not a ring time (5 to 300 seconds)"))?,
+        ),
+        None => (word, 20),
+    };
+    let targets: Vec<String> = targets
+        .split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(str::to_string)
+        .collect();
+    if targets.is_empty() {
+        return Err(format!("{word:?} names no one to ring"));
+    }
+    Ok(anvil_fcp::FindMeStep {
+        targets,
+        ring_secs,
+        confirm,
+    })
 }
 
 /// `on` or `off` (or yes/no, true/false).
@@ -1288,6 +1352,34 @@ mod tests {
                 }
             }
         );
+        let Command::Calling { update } =
+            Command::parse_line("findme devices,+15551234567/30! 2002").unwrap()
+        else {
+            panic!("a calling command");
+        };
+        assert_eq!(
+            update.find_me,
+            Some(anvil_fcp::FindMe {
+                enabled: true,
+                steps: vec![
+                    anvil_fcp::FindMeStep {
+                        targets: vec!["devices".into(), "+15551234567".into()],
+                        ring_secs: 30,
+                        confirm: true,
+                    },
+                    anvil_fcp::FindMeStep {
+                        targets: vec!["2002".into()],
+                        ring_secs: 20,
+                        confirm: false,
+                    },
+                ],
+            })
+        );
+        let Command::Calling { update } = Command::parse_line("findme off").unwrap() else {
+            panic!("a calling command");
+        };
+        assert_eq!(update.find_me, Some(anvil_fcp::FindMe::default()));
+        assert!(Command::parse_line("findme 2002/2").is_err());
         let Command::Calling { update } = Command::parse_line("forward all off").unwrap() else {
             panic!("a calling command");
         };

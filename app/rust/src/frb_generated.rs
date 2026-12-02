@@ -3410,6 +3410,7 @@ impl SseDecode for crate::api::phone::CallingChange {
         let mut var_forwardNoAnswer = <Option<String>>::sse_decode(deserializer);
         let mut var_forwardUnreachable = <Option<String>>::sse_decode(deserializer);
         let mut var_noAnswerSecs = <Option<u32>>::sse_decode(deserializer);
+        let mut var_findMe = <Option<crate::api::phone::FindMe>>::sse_decode(deserializer);
         return crate::api::phone::CallingChange {
             call_waiting: var_callWaiting,
             forward_all: var_forwardAll,
@@ -3417,6 +3418,7 @@ impl SseDecode for crate::api::phone::CallingChange {
             forward_no_answer: var_forwardNoAnswer,
             forward_unreachable: var_forwardUnreachable,
             no_answer_secs: var_noAnswerSecs,
+            find_me: var_findMe,
         };
     }
 }
@@ -3431,6 +3433,7 @@ impl SseDecode for crate::api::phone::CallingSettings {
         let mut var_forwardNoAnswer = <Option<String>>::sse_decode(deserializer);
         let mut var_forwardUnreachable = <Option<String>>::sse_decode(deserializer);
         let mut var_noAnswerSecs = <Option<u32>>::sse_decode(deserializer);
+        let mut var_findMe = <crate::api::phone::FindMe>::sse_decode(deserializer);
         return crate::api::phone::CallingSettings {
             dnd: var_dnd,
             call_waiting: var_callWaiting,
@@ -3439,6 +3442,7 @@ impl SseDecode for crate::api::phone::CallingSettings {
             forward_no_answer: var_forwardNoAnswer,
             forward_unreachable: var_forwardUnreachable,
             no_answer_secs: var_noAnswerSecs,
+            find_me: var_findMe,
         };
     }
 }
@@ -3535,6 +3539,32 @@ impl SseDecode for crate::api::phone::Direction {
             0 => crate::api::phone::Direction::Incoming,
             1 => crate::api::phone::Direction::Outgoing,
             _ => unreachable!("Invalid variant for Direction: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::phone::FindMe {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_enabled = <bool>::sse_decode(deserializer);
+        let mut var_steps = <Vec<crate::api::phone::FindMeStep>>::sse_decode(deserializer);
+        return crate::api::phone::FindMe {
+            enabled: var_enabled,
+            steps: var_steps,
+        };
+    }
+}
+
+impl SseDecode for crate::api::phone::FindMeStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_targets = <Vec<String>>::sse_decode(deserializer);
+        let mut var_ringSecs = <u32>::sse_decode(deserializer);
+        let mut var_confirm = <bool>::sse_decode(deserializer);
+        return crate::api::phone::FindMeStep {
+            targets: var_targets,
+            ring_secs: var_ringSecs,
+            confirm: var_confirm,
         };
     }
 }
@@ -3690,6 +3720,18 @@ impl SseDecode for Vec<crate::api::phone::ContactNumber> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::phone::ContactNumber>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::phone::FindMeStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::phone::FindMeStep>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -4031,6 +4073,17 @@ impl SseDecode for Option<crate::api::phone::CallingSettings> {
             return Some(<crate::api::phone::CallingSettings>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::phone::FindMe> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::phone::FindMe>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -5084,6 +5137,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::phone::CallingChange {
             self.forward_no_answer.into_into_dart().into_dart(),
             self.forward_unreachable.into_into_dart().into_dart(),
             self.no_answer_secs.into_into_dart().into_dart(),
+            self.find_me.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5110,6 +5164,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::phone::CallingSettings {
             self.forward_no_answer.into_into_dart().into_dart(),
             self.forward_unreachable.into_into_dart().into_dart(),
             self.no_answer_secs.into_into_dart().into_dart(),
+            self.find_me.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5247,6 +5302,41 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::phone::Direction>
     for crate::api::phone::Direction
 {
     fn into_into_dart(self) -> crate::api::phone::Direction {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::phone::FindMe {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.enabled.into_into_dart().into_dart(),
+            self.steps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::phone::FindMe {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::phone::FindMe> for crate::api::phone::FindMe {
+    fn into_into_dart(self) -> crate::api::phone::FindMe {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::phone::FindMeStep {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.targets.into_into_dart().into_dart(),
+            self.ring_secs.into_into_dart().into_dart(),
+            self.confirm.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::phone::FindMeStep {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::phone::FindMeStep>
+    for crate::api::phone::FindMeStep
+{
+    fn into_into_dart(self) -> crate::api::phone::FindMeStep {
         self
     }
 }
@@ -6103,6 +6193,7 @@ impl SseEncode for crate::api::phone::CallingChange {
         <Option<String>>::sse_encode(self.forward_no_answer, serializer);
         <Option<String>>::sse_encode(self.forward_unreachable, serializer);
         <Option<u32>>::sse_encode(self.no_answer_secs, serializer);
+        <Option<crate::api::phone::FindMe>>::sse_encode(self.find_me, serializer);
     }
 }
 
@@ -6116,6 +6207,7 @@ impl SseEncode for crate::api::phone::CallingSettings {
         <Option<String>>::sse_encode(self.forward_no_answer, serializer);
         <Option<String>>::sse_encode(self.forward_unreachable, serializer);
         <Option<u32>>::sse_encode(self.no_answer_secs, serializer);
+        <crate::api::phone::FindMe>::sse_encode(self.find_me, serializer);
     }
 }
 
@@ -6184,6 +6276,23 @@ impl SseEncode for crate::api::phone::Direction {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::phone::FindMe {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.enabled, serializer);
+        <Vec<crate::api::phone::FindMeStep>>::sse_encode(self.steps, serializer);
+    }
+}
+
+impl SseEncode for crate::api::phone::FindMeStep {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.targets, serializer);
+        <u32>::sse_encode(self.ring_secs, serializer);
+        <bool>::sse_encode(self.confirm, serializer);
     }
 }
 
@@ -6305,6 +6414,16 @@ impl SseEncode for Vec<crate::api::phone::ContactNumber> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::phone::ContactNumber>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::phone::FindMeStep> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::phone::FindMeStep>::sse_encode(item, serializer);
         }
     }
 }
@@ -6560,6 +6679,16 @@ impl SseEncode for Option<crate::api::phone::CallingSettings> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::phone::CallingSettings>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::phone::FindMe> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::phone::FindMe>::sse_encode(value, serializer);
         }
     }
 }

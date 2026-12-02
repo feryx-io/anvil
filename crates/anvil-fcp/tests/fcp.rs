@@ -636,7 +636,7 @@ impl Fcp {
             reqwest::Method::POST,
             "/voicemail/mailboxes".into(),
             json!({"tenant_id": self.tenant, "user_id": user["id"],
-                   "line_binding_id": line["id"], "pin": "4321", "enabled": true}),
+                   "line_binding_id": line["id"], "pin": "4826", "enabled": true}),
         )
         .await;
     }
@@ -945,6 +945,45 @@ async fn anvil_sets_do_not_disturb_and_hears_a_second_call() {
         .await
         .unwrap();
     assert!(!cleared.dnd);
+
+    // Find me, kept by FCP as the app wrote it, and off again.
+    let find_me = anvil_fcp::FindMe {
+        enabled: true,
+        steps: vec![
+            anvil_fcp::FindMeStep {
+                targets: vec!["devices".into(), "+15551234567".into()],
+                ring_secs: 30,
+                confirm: true,
+            },
+            anvil_fcp::FindMeStep {
+                targets: vec!["2002".into()],
+                ring_secs: 20,
+                confirm: false,
+            },
+        ],
+    };
+    let kept = p[1]
+        .0
+        .set_calling(&anvil_fcp::CallingUpdate {
+            find_me: Some(find_me.clone()),
+            ..Default::default()
+        })
+        .await
+        .expect("find me");
+    assert!(kept.find_me.enabled, "{kept:?}");
+    assert_eq!(kept.find_me.steps.len(), 2, "{kept:?}");
+    assert_eq!(kept.find_me.steps[0].ring_secs, 30);
+    assert!(kept.find_me.steps[0].confirm);
+    assert_eq!(p[1].0.calling().await.unwrap().find_me, kept.find_me);
+    let off = p[1]
+        .0
+        .set_calling(&anvil_fcp::CallingUpdate {
+            find_me: Some(anvil_fcp::FindMe::default()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert!(!off.find_me.enabled);
     for (_, _, anvil, _) in p {
         let _ = anvil.shutdown().await;
     }

@@ -218,6 +218,17 @@ class RustPhone implements PhoneApi {
               forwardNoAnswer: calling.forwardNoAnswer,
               forwardUnreachable: calling.forwardUnreachable,
               noAnswerSecs: calling.noAnswerSecs,
+              findMe: FindMe(
+                enabled: calling.findMe.enabled,
+                steps: [
+                  for (final st in calling.findMe.steps)
+                    FindMeStep(
+                      targets: st.targets,
+                      ringSecs: st.ringSecs,
+                      confirm: st.confirm,
+                    ),
+                ],
+              ),
             ),
       recents: s.recents
           .map(
@@ -768,6 +779,19 @@ class RustPhone implements PhoneApi {
       forwardNoAnswer: change.forwardNoAnswer,
       forwardUnreachable: change.forwardUnreachable,
       noAnswerSecs: change.noAnswerSecs,
+      findMe: change.findMe == null
+          ? null
+          : rust.FindMe(
+              enabled: change.findMe!.enabled,
+              steps: [
+                for (final st in change.findMe!.steps)
+                  rust.FindMeStep(
+                    targets: st.targets,
+                    ringSecs: st.ringSecs,
+                    confirm: st.confirm,
+                  ),
+              ],
+            ),
     ),
   );
 

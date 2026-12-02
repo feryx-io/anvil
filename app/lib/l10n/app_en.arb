@@ -169,6 +169,47 @@
   "forwardOff": "Off",
   "forwardTo": "Forward to",
   "forwardRingSeconds": "Ring for (seconds)",
+  "findMe": "Find me",
+  "findMeOff": "Off",
+  "findMeExplained": "When your phones are not answered, ring other phones and numbers one step after another before the no-answer forward. Each step's phones ring together.",
+  "findMeOn": "Find me is on",
+  "findMeStep": "Step {n}",
+  "@findMeStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "findMeAddStep": "Add step",
+  "findMeAddTarget": "An extension, a name or +number",
+  "findMeMyPhones": "My phones",
+  "findMeRingFor": "Ring for",
+  "findMeSeconds": "{secs} seconds",
+  "@findMeSeconds": {
+    "placeholders": {
+      "secs": {
+        "type": "int"
+      }
+    }
+  },
+  "findMeConfirm": "Ask whoever answers to press 1",
+  "findMeConfirmSubtitle": "So a mobile's voicemail does not take the call",
+  "findMeMoveUp": "Move up",
+  "findMeMoveDown": "Move down",
+  "findMeRemoveStep": "Remove step",
+  "findMeEmptyStep": "Add who this step rings; a step with no one is left out.",
+  "findMeTypeSomething": "Type an extension, a name or a number.",
+  "findMeNotVoicemail": "A find-me step rings people and phones: not voicemail, a flow or a queue.",
+  "findMeInternational": "Give an outside number in international form, starting with + and the country code.",
+  "findMeUnknown": "\"{text}\" is not an extension, a number or someone in the directory.",
+  "@findMeUnknown": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "saveButton": "Save",
   "settingsAudio": "Audio",
   "microphone": "Microphone",

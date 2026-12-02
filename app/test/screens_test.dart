@@ -1037,6 +1037,71 @@ void main() {
     expect(find.byKey(const Key('message-m2')), findsNothing);
   });
 
+  testWidgets('find me is set up step by step in settings', (tester) async {
+    final phone = await signedIn(tester, size: const Size(1000, 1800));
+    await go(tester, 'Settings');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('findMe')),
+        matching: find.text('Off'),
+      ),
+      findsOneWidget,
+    );
+
+    await tapKey(tester, 'findMe');
+    await tapKey(tester, 'findMeOn');
+    // Voicemail and a short number are refused, with why.
+    await tester.enterText(find.byKey(const Key('findMeAdd-0')), 'voicemail');
+    await tapKey(tester, 'findMeAddButton-0');
+    expect(find.textContaining('not voicemail'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('findMeAdd-0')), '555 123 4567');
+    await tapKey(tester, 'findMeAddButton-0');
+    expect(find.textContaining('international form'), findsOneWidget);
+    // A number, then the person's own phones.
+    await tester.enterText(
+      find.byKey(const Key('findMeAdd-0')),
+      '+1 (555) 123-4567',
+    );
+    await tapKey(tester, 'findMeAddButton-0');
+    await tapKey(tester, 'findMeMyPhones-0');
+    expect(find.byKey(const Key('findMeTarget-0-+15551234567')), findsOneWidget);
+    expect(find.byKey(const Key('findMeTarget-0-devices')), findsOneWidget);
+    await tapKey(tester, 'findMeSecs-0');
+    await tester.tap(find.byKey(const Key('findMeSecs-0-30')).last);
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'findMeConfirm-0');
+
+    // A second step by name from the directory, then moved first and back.
+    await tapKey(tester, 'findMeAddStep');
+    await tester.enterText(find.byKey(const Key('findMeAdd-1')), 'Ann Lee');
+    await tapKey(tester, 'findMeAddButton-1');
+    expect(find.text('Ann Lee (1002)'), findsOneWidget);
+    await tapKey(tester, 'findMeUp-1');
+    expect(find.byKey(const Key('findMeTarget-0-1002')), findsOneWidget);
+    await tapKey(tester, 'findMeDown-0');
+    expect(find.byKey(const Key('findMeTarget-1-1002')), findsOneWidget);
+
+    await tapKey(tester, 'findMeSave');
+    expect(
+      phone.log.last,
+      endsWith('findMe=+15551234567,devices/30! 1002/20'),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('findMe')),
+        matching: find.text('+15551234567 + My phones → Ann Lee (1002)'),
+      ),
+      findsOneWidget,
+    );
+
+    // Off again.
+    await tapKey(tester, 'findMe');
+    await tapKey(tester, 'findMeOn');
+    await tapKey(tester, 'findMeSave');
+    expect(phone.log.last, contains('findMe=off'));
+    expect(phone.state.calling!.findMe.enabled, isFalse);
+  });
+
   testWidgets(
     'settings change dnd, call waiting, forwards, audio and ringing',
     (tester) async {

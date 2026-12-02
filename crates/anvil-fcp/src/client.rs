@@ -184,7 +184,51 @@ pub struct CallingSettings {
     pub forward_no_answer: Option<String>,
     pub forward_unreachable: Option<String>,
     pub no_answer_secs: Option<u32>,
+    /// Steps rung one after another once the user's phones go unanswered
+    /// (FCP's `docs/ENTERPRISE_CALLING.md` §3.4); absent from an older FCP,
+    /// and `null` for a user who never set one.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub find_me: FindMe,
 }
+
+/// A field FCP may send as `null`, read as its default.
+fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
+/// A user's find-me: steps rung one after another before the no-answer
+/// forward.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindMe {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub steps: Vec<FindMeStep>,
+}
+
+/// One find-me step: these targets rung together for `ring_secs`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FindMeStep {
+    /// `devices` (the user's own phones), an extension, a `+number`, or
+    /// FCP's `ext:`/`number:` forms.
+    pub targets: Vec<String>,
+    #[serde(default = "default_step_secs")]
+    pub ring_secs: u32,
+    /// Whoever answers must press 1 before the call is theirs.
+    #[serde(default)]
+    pub confirm: bool,
+}
+
+fn default_step_secs() -> u32 {
+    20
+}
+
+/// The most steps FCP takes.
+pub const MAX_FIND_ME_STEPS: usize = 5;
 
 /// A change to the calling settings: each field left out is kept. A
 /// forward is cleared with an empty string.
@@ -204,6 +248,9 @@ pub struct CallingUpdate {
     pub forward_unreachable: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub no_answer_secs: Option<u32>,
+    /// The whole find-me, replacing what FCP has.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub find_me: Option<FindMe>,
 }
 
 /// FCP, through the app's session.
@@ -452,6 +499,20 @@ pub fn instance_urn(install_id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find_me_never_set_or_absent_reads_as_off() {
+        let base = serde_json::json!({
+            "dnd": false, "call_waiting": true, "forward_all": null, "forward_busy": null,
+            "forward_no_answer": null, "forward_unreachable": null, "no_answer_secs": null
+        });
+        let mut null = base.clone();
+        null["find_me"] = serde_json::Value::Null;
+        for v in [base, null] {
+            let s: CallingSettings = serde_json::from_value(v).unwrap();
+            assert_eq!(s.find_me, FindMe::default());
+        }
+    }
 
     fn config(codecs: &[&str], srtp: &str) -> SoftphoneConfig {
         serde_json::from_value(serde_json::json!({

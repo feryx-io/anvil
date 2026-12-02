@@ -36,8 +36,8 @@ mod signin;
 
 pub use brand::{brand_config, FcpBrandProvider};
 pub use client::{
-    CallingSettings, CallingUpdate, FcpClient, SoftphoneAccount, SoftphoneCapture, SoftphoneConfig,
-    SoftphoneLine, SoftphoneMedia,
+    CallingSettings, CallingUpdate, FcpClient, FindMe, FindMeStep, SoftphoneAccount,
+    SoftphoneCapture, SoftphoneConfig, SoftphoneLine, SoftphoneMedia, MAX_FIND_ME_STEPS,
 };
 pub use discovery::{
     discover, discovery_login, sign_in_methods, Server, SignInMethods, SsoProvider,

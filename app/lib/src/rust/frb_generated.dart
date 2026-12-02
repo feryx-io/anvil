@@ -3059,6 +3059,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FindMe dco_decode_box_autoadd_find_me(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_find_me(raw);
+  }
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_i_64(raw);
@@ -3172,8 +3178,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallingChange dco_decode_calling_change(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return CallingChange(
       callWaiting: dco_decode_opt_box_autoadd_bool(arr[0]),
       forwardAll: dco_decode_opt_String(arr[1]),
@@ -3181,6 +3187,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwardNoAnswer: dco_decode_opt_String(arr[3]),
       forwardUnreachable: dco_decode_opt_String(arr[4]),
       noAnswerSecs: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      findMe: dco_decode_opt_box_autoadd_find_me(arr[6]),
     );
   }
 
@@ -3188,8 +3195,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallingSettings dco_decode_calling_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return CallingSettings(
       dnd: dco_decode_bool(arr[0]),
       callWaiting: dco_decode_bool(arr[1]),
@@ -3198,6 +3205,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwardNoAnswer: dco_decode_opt_String(arr[4]),
       forwardUnreachable: dco_decode_opt_String(arr[5]),
       noAnswerSecs: dco_decode_opt_box_autoadd_u_32(arr[6]),
+      findMe: dco_decode_find_me(arr[7]),
     );
   }
 
@@ -3277,6 +3285,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Direction dco_decode_direction(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Direction.values[raw as int];
+  }
+
+  @protected
+  FindMe dco_decode_find_me(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FindMe(
+      enabled: dco_decode_bool(arr[0]),
+      steps: dco_decode_list_find_me_step(arr[1]),
+    );
+  }
+
+  @protected
+  FindMeStep dco_decode_find_me_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return FindMeStep(
+      targets: dco_decode_list_String(arr[0]),
+      ringSecs: dco_decode_u_32(arr[1]),
+      confirm: dco_decode_bool(arr[2]),
+    );
   }
 
   @protected
@@ -3369,6 +3402,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ContactNumber> dco_decode_list_contact_number(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_contact_number).toList();
+  }
+
+  @protected
+  List<FindMeStep> dco_decode_list_find_me_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_find_me_step).toList();
   }
 
   @protected
@@ -3568,6 +3607,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CallingSettings? dco_decode_opt_box_autoadd_calling_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_calling_settings(raw);
+  }
+
+  @protected
+  FindMe? dco_decode_opt_box_autoadd_find_me(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_find_me(raw);
   }
 
   @protected
@@ -4234,6 +4279,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FindMe sse_decode_box_autoadd_find_me(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_find_me(deserializer));
+  }
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_i_64(deserializer));
@@ -4374,6 +4425,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_forwardNoAnswer = sse_decode_opt_String(deserializer);
     var var_forwardUnreachable = sse_decode_opt_String(deserializer);
     var var_noAnswerSecs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_findMe = sse_decode_opt_box_autoadd_find_me(deserializer);
     return CallingChange(
       callWaiting: var_callWaiting,
       forwardAll: var_forwardAll,
@@ -4381,6 +4433,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwardNoAnswer: var_forwardNoAnswer,
       forwardUnreachable: var_forwardUnreachable,
       noAnswerSecs: var_noAnswerSecs,
+      findMe: var_findMe,
     );
   }
 
@@ -4394,6 +4447,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_forwardNoAnswer = sse_decode_opt_String(deserializer);
     var var_forwardUnreachable = sse_decode_opt_String(deserializer);
     var var_noAnswerSecs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_findMe = sse_decode_find_me(deserializer);
     return CallingSettings(
       dnd: var_dnd,
       callWaiting: var_callWaiting,
@@ -4402,6 +4456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       forwardNoAnswer: var_forwardNoAnswer,
       forwardUnreachable: var_forwardUnreachable,
       noAnswerSecs: var_noAnswerSecs,
+      findMe: var_findMe,
     );
   }
 
@@ -4483,6 +4538,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return Direction.values[inner];
+  }
+
+  @protected
+  FindMe sse_decode_find_me(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_enabled = sse_decode_bool(deserializer);
+    var var_steps = sse_decode_list_find_me_step(deserializer);
+    return FindMe(enabled: var_enabled, steps: var_steps);
+  }
+
+  @protected
+  FindMeStep sse_decode_find_me_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_targets = sse_decode_list_String(deserializer);
+    var var_ringSecs = sse_decode_u_32(deserializer);
+    var var_confirm = sse_decode_bool(deserializer);
+    return FindMeStep(
+      targets: var_targets,
+      ringSecs: var_ringSecs,
+      confirm: var_confirm,
+    );
   }
 
   @protected
@@ -4638,6 +4714,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ContactNumber>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_contact_number(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FindMeStep> sse_decode_list_find_me_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FindMeStep>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_find_me_step(deserializer));
     }
     return ans_;
   }
@@ -4962,6 +5050,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_calling_settings(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FindMe? sse_decode_opt_box_autoadd_find_me(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_find_me(deserializer));
     } else {
       return null;
     }
@@ -5789,6 +5888,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_find_me(FindMe self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_find_me(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
     SseSerializer serializer,
@@ -5920,6 +6025,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.forwardNoAnswer, serializer);
     sse_encode_opt_String(self.forwardUnreachable, serializer);
     sse_encode_opt_box_autoadd_u_32(self.noAnswerSecs, serializer);
+    sse_encode_opt_box_autoadd_find_me(self.findMe, serializer);
   }
 
   @protected
@@ -5935,6 +6041,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.forwardNoAnswer, serializer);
     sse_encode_opt_String(self.forwardUnreachable, serializer);
     sse_encode_opt_box_autoadd_u_32(self.noAnswerSecs, serializer);
+    sse_encode_find_me(self.findMe, serializer);
   }
 
   @protected
@@ -5991,6 +6098,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_direction(Direction self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_find_me(FindMe self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.enabled, serializer);
+    sse_encode_list_find_me_step(self.steps, serializer);
+  }
+
+  @protected
+  void sse_encode_find_me_step(FindMeStep self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.targets, serializer);
+    sse_encode_u_32(self.ringSecs, serializer);
+    sse_encode_bool(self.confirm, serializer);
   }
 
   @protected
@@ -6115,6 +6237,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_contact_number(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_find_me_step(
+    List<FindMeStep> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_find_me_step(item, serializer);
     }
   }
 
@@ -6391,6 +6525,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_calling_settings(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_find_me(
+    FindMe? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_find_me(self, serializer);
     }
   }
 

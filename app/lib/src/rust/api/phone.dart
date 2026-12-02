@@ -758,6 +758,9 @@ class CallingChange {
   final String? forwardUnreachable;
   final int? noAnswerSecs;
 
+  /// The whole find-me, replacing what FCP has.
+  final FindMe? findMe;
+
   const CallingChange({
     this.callWaiting,
     this.forwardAll,
@@ -765,6 +768,7 @@ class CallingChange {
     this.forwardNoAnswer,
     this.forwardUnreachable,
     this.noAnswerSecs,
+    this.findMe,
   });
 
   @override
@@ -774,7 +778,8 @@ class CallingChange {
       forwardBusy.hashCode ^
       forwardNoAnswer.hashCode ^
       forwardUnreachable.hashCode ^
-      noAnswerSecs.hashCode;
+      noAnswerSecs.hashCode ^
+      findMe.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -786,7 +791,8 @@ class CallingChange {
           forwardBusy == other.forwardBusy &&
           forwardNoAnswer == other.forwardNoAnswer &&
           forwardUnreachable == other.forwardUnreachable &&
-          noAnswerSecs == other.noAnswerSecs;
+          noAnswerSecs == other.noAnswerSecs &&
+          findMe == other.findMe;
 }
 
 /// The user's calling settings, as FCP has them.
@@ -799,6 +805,9 @@ class CallingSettings {
   final String? forwardUnreachable;
   final int? noAnswerSecs;
 
+  /// Steps rung one after another once the user's phones go unanswered.
+  final FindMe findMe;
+
   const CallingSettings({
     required this.dnd,
     required this.callWaiting,
@@ -807,6 +816,7 @@ class CallingSettings {
     this.forwardNoAnswer,
     this.forwardUnreachable,
     this.noAnswerSecs,
+    required this.findMe,
   });
 
   @override
@@ -817,7 +827,8 @@ class CallingSettings {
       forwardBusy.hashCode ^
       forwardNoAnswer.hashCode ^
       forwardUnreachable.hashCode ^
-      noAnswerSecs.hashCode;
+      noAnswerSecs.hashCode ^
+      findMe.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -830,7 +841,8 @@ class CallingSettings {
           forwardBusy == other.forwardBusy &&
           forwardNoAnswer == other.forwardNoAnswer &&
           forwardUnreachable == other.forwardUnreachable &&
-          noAnswerSecs == other.noAnswerSecs;
+          noAnswerSecs == other.noAnswerSecs &&
+          findMe == other.findMe;
 }
 
 class Camera {
@@ -1015,6 +1027,53 @@ class ContactsImported {
 
 /// Which way a call goes.
 enum Direction { incoming, outgoing }
+
+/// A user's find-me (FCP's `docs/ENTERPRISE_CALLING.md` §3.4).
+class FindMe {
+  final bool enabled;
+  final List<FindMeStep> steps;
+
+  const FindMe({required this.enabled, required this.steps});
+
+  @override
+  int get hashCode => enabled.hashCode ^ steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FindMe &&
+          runtimeType == other.runtimeType &&
+          enabled == other.enabled &&
+          steps == other.steps;
+}
+
+/// One find-me step: these targets rung together for `ring_secs`.
+class FindMeStep {
+  /// `devices` (the user's own phones), an extension or a `+number`.
+  final List<String> targets;
+  final int ringSecs;
+
+  /// Whoever answers presses 1 before the call is theirs.
+  final bool confirm;
+
+  const FindMeStep({
+    required this.targets,
+    required this.ringSecs,
+    required this.confirm,
+  });
+
+  @override
+  int get hashCode => targets.hashCode ^ ringSecs.hashCode ^ confirm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FindMeStep &&
+          runtimeType == other.runtimeType &&
+          targets == other.targets &&
+          ringSecs == other.ringSecs &&
+          confirm == other.confirm;
+}
 
 /// One of the account's lines (FCP's `docs/DEVICE_LINES.md`).
 class Line {

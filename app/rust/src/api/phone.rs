@@ -1005,6 +1005,23 @@ pub struct CallingSettings {
     pub forward_no_answer: Option<String>,
     pub forward_unreachable: Option<String>,
     pub no_answer_secs: Option<u32>,
+    /// Steps rung one after another once the user's phones go unanswered.
+    pub find_me: FindMe,
+}
+
+/// A user's find-me (FCP's `docs/ENTERPRISE_CALLING.md` §3.4).
+pub struct FindMe {
+    pub enabled: bool,
+    pub steps: Vec<FindMeStep>,
+}
+
+/// One find-me step: these targets rung together for `ring_secs`.
+pub struct FindMeStep {
+    /// `devices` (the user's own phones), an extension or a `+number`.
+    pub targets: Vec<String>,
+    pub ring_secs: u32,
+    /// Whoever answers presses 1 before the call is theirs.
+    pub confirm: bool,
 }
 
 /// A change to the calling settings: each field left out is kept, and an
@@ -1016,6 +1033,8 @@ pub struct CallingChange {
     pub forward_no_answer: Option<String>,
     pub forward_unreachable: Option<String>,
     pub no_answer_secs: Option<u32>,
+    /// The whole find-me, replacing what FCP has.
+    pub find_me: Option<FindMe>,
 }
 
 /// The phone as a screen shows it.
@@ -1330,6 +1349,19 @@ pub fn phone_state() -> anyhow::Result<PhoneState> {
             forward_no_answer: c.forward_no_answer,
             forward_unreachable: c.forward_unreachable,
             no_answer_secs: c.no_answer_secs,
+            find_me: FindMe {
+                enabled: c.find_me.enabled,
+                steps: c
+                    .find_me
+                    .steps
+                    .into_iter()
+                    .map(|st| FindMeStep {
+                        targets: st.targets,
+                        ring_secs: st.ring_secs,
+                        confirm: st.confirm,
+                    })
+                    .collect(),
+            },
         }),
         recents: s
             .recents
@@ -2165,6 +2197,18 @@ pub async fn set_calling(change: CallingChange) -> anyhow::Result<()> {
             forward_no_answer: change.forward_no_answer,
             forward_unreachable: change.forward_unreachable,
             no_answer_secs: change.no_answer_secs,
+            find_me: change.find_me.map(|f| anvil_fcp::FindMe {
+                enabled: f.enabled,
+                steps: f
+                    .steps
+                    .into_iter()
+                    .map(|st| anvil_fcp::FindMeStep {
+                        targets: st.targets,
+                        ring_secs: st.ring_secs,
+                        confirm: st.confirm,
+                    })
+                    .collect(),
+            }),
         },
     })
     .await

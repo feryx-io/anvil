@@ -1242,6 +1242,7 @@ class CallingSettings {
     this.forwardNoAnswer,
     this.forwardUnreachable,
     this.noAnswerSecs,
+    this.findMe = const FindMe(),
   });
 
   final bool dnd;
@@ -1251,6 +1252,9 @@ class CallingSettings {
   final String? forwardNoAnswer;
   final String? forwardUnreachable;
   final int? noAnswerSecs;
+
+  /// Steps rung one after another once the user's phones go unanswered.
+  final FindMe findMe;
 
   String? forward(Forward when) => switch (when) {
     Forward.all => forwardAll,
@@ -1279,6 +1283,69 @@ class BrandLinks {
 }
 
 /// empty forward clears it.
+/// A user's find-me (FCP's `docs/ENTERPRISE_CALLING.md` §3.4): steps rung
+/// one after another once the user's own phones go unanswered, before the
+/// no-answer forward.
+class FindMe {
+  const FindMe({this.enabled = false, this.steps = const []});
+
+  /// The most steps FCP takes.
+  static const maxSteps = 5;
+
+  final bool enabled;
+  final List<FindMeStep> steps;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FindMe &&
+      other.enabled == enabled &&
+      _listEquals(other.steps, steps);
+
+  @override
+  int get hashCode => Object.hash(enabled, Object.hashAll(steps));
+}
+
+/// One find-me step: these targets rung together for [ringSecs].
+class FindMeStep {
+  const FindMeStep({
+    this.targets = const [],
+    this.ringSecs = 20,
+    this.confirm = false,
+  });
+
+  /// `devices` (the user's own phones), an extension or a `+number`.
+  final List<String> targets;
+  final int ringSecs;
+
+  /// Whoever answers presses 1 before the call is theirs.
+  final bool confirm;
+
+  FindMeStep copyWith({List<String>? targets, int? ringSecs, bool? confirm}) =>
+      FindMeStep(
+        targets: targets ?? this.targets,
+        ringSecs: ringSecs ?? this.ringSecs,
+        confirm: confirm ?? this.confirm,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is FindMeStep &&
+      other.ringSecs == ringSecs &&
+      other.confirm == confirm &&
+      _listEquals(other.targets, targets);
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(targets), ringSecs, confirm);
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 class CallingChange {
   const CallingChange({
     this.callWaiting,
@@ -1287,6 +1354,7 @@ class CallingChange {
     this.forwardNoAnswer,
     this.forwardUnreachable,
     this.noAnswerSecs,
+    this.findMe,
   });
 
   /// The forward `when` set to `to` (empty clears it).
@@ -1303,6 +1371,9 @@ class CallingChange {
   final String? forwardNoAnswer;
   final String? forwardUnreachable;
   final int? noAnswerSecs;
+
+  /// The whole find-me, replacing what FCP has.
+  final FindMe? findMe;
 }
 
 class PhoneSnapshot {
