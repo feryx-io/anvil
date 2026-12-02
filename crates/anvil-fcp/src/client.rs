@@ -185,9 +185,19 @@ pub struct CallingSettings {
     pub forward_unreachable: Option<String>,
     pub no_answer_secs: Option<u32>,
     /// Steps rung one after another once the user's phones go unanswered
-    /// (FCP's `docs/ENTERPRISE_CALLING.md` §3.4); absent from an older FCP.
-    #[serde(default)]
+    /// (FCP's `docs/ENTERPRISE_CALLING.md` §3.4); absent from an older FCP,
+    /// and `null` for a user who never set one.
+    #[serde(default, deserialize_with = "null_as_default")]
     pub find_me: FindMe,
+}
+
+/// A field FCP may send as `null`, read as its default.
+fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
 /// A user's find-me: steps rung one after another before the no-answer
@@ -489,6 +499,20 @@ pub fn instance_urn(install_id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find_me_never_set_or_absent_reads_as_off() {
+        let base = serde_json::json!({
+            "dnd": false, "call_waiting": true, "forward_all": null, "forward_busy": null,
+            "forward_no_answer": null, "forward_unreachable": null, "no_answer_secs": null
+        });
+        let mut null = base.clone();
+        null["find_me"] = serde_json::Value::Null;
+        for v in [base, null] {
+            let s: CallingSettings = serde_json::from_value(v).unwrap();
+            assert_eq!(s.find_me, FindMe::default());
+        }
+    }
 
     fn config(codecs: &[&str], srtp: &str) -> SoftphoneConfig {
         serde_json::from_value(serde_json::json!({

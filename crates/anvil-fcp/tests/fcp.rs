@@ -636,7 +636,7 @@ impl Fcp {
             reqwest::Method::POST,
             "/voicemail/mailboxes".into(),
             json!({"tenant_id": self.tenant, "user_id": user["id"],
-                   "line_binding_id": line["id"], "pin": "4321", "enabled": true}),
+                   "line_binding_id": line["id"], "pin": "4826", "enabled": true}),
         )
         .await;
     }
