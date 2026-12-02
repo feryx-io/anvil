@@ -59,6 +59,20 @@ class IncomingNotice {
   final String decline;
 }
 
+/// A notification that someone the user asked about is available; clicked,
+/// their number is put on the keypad.
+class AvailableNotice {
+  const AvailableNotice({
+    required this.title,
+    required this.body,
+    required this.dial,
+  });
+
+  final String title;
+  final String body;
+  final String dial;
+}
+
 /// What the user did at the tray or a notification, or a start of the app
 /// asked for (`dial`: a tel: or sip: link).
 enum ShellAction { show, answer, decline, toggleDnd, quit, dial, join }
@@ -127,6 +141,9 @@ abstract class DesktopShell {
 
   Future<void> showIncoming(IncomingNotice notice);
   Future<void> clearIncoming(int call);
+
+  /// Tell the user someone is available now.
+  Future<void> showAvailable(AvailableNotice notice);
 
   Future<void> showWindow();
 

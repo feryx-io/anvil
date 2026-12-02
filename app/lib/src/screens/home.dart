@@ -1,6 +1,8 @@
 // The signed-in app: the keypad and calls, recents, people, voicemail and
 // settings, with a call ringing in and the call up shown over every page.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -317,6 +319,7 @@ class _NoticeBanner extends StatelessWidget {
     final text = switch (notice.kind) {
       'call_ended' => s.callEnded(notice.text),
       'transfer' => s.transferProgress(notice.text),
+      'available' => s.personAvailable(notice.text),
       'microphone' => s.microphoneRefused,
       'camera' => s.cameraRefused,
       'screen' => s.screenRefused,
@@ -329,6 +332,16 @@ class _NoticeBanner extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(text, key: const Key('notice'))),
+            if (notice.dial case final dial?)
+              TextButton.icon(
+                key: const Key('noticeCall'),
+                icon: const Icon(Icons.call, size: 18),
+                label: Text(s.noticeCall),
+                onPressed: () {
+                  model.clearNotice();
+                  unawaited(model.dial(dial));
+                },
+              ),
             IconButton(
               icon: const Icon(Icons.close, size: 18),
               onPressed: model.clearNotice,

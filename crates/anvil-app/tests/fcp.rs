@@ -1773,3 +1773,122 @@ async fn an_allowed_app_captures_the_next_call_and_uploads_it() {
     bob_phone.shutdown().await;
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Alert me when available (D8 finding 77): Alice asks to be told when
+/// Bob, busy, is next available; she is told once when he is, the alert
+/// spent and gone from what this device keeps. Someone available already
+/// is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_user_is_told_once_when_someone_busy_is_available() {
+    let (Ok(admin), Ok(token)) = (
+        std::env::var("ANVIL_FCP_ADMIN"),
+        std::env::var("ANVIL_FCP_TOKEN"),
+    ) else {
+        eprintln!("ANVIL_FCP_ADMIN and ANVIL_FCP_TOKEN not set; skipping");
+        return;
+    };
+    let (alice_fcp, _alice) = signed_in(&admin, &token, "alert-a").await;
+    let (bob_fcp, bob) = signed_in(&admin, &token, "alert-b").await;
+    if bob_fcp.presence().await.unwrap().is_none() {
+        eprintln!("this FCP keeps no presence (before v0.25.473); skipping");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("anvil-alert-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let settings = dir.join("settings.json");
+    // Bob registered: someone with no phone is offline.
+    let bob_phone = phone(bob_fcp, "127.0.0.134").await;
+    let alice_phone = phone_with(alice_fcp, "127.0.0.135", Some(settings.clone())).await;
+    let bob_is = |state: &'static str| {
+        let bob = bob.clone();
+        move |s: &anvil_app::State| {
+            s.people
+                .iter()
+                .any(|p| p.key == bob && p.presence.as_deref() == Some(state))
+        }
+    };
+    until(&alice_phone, "Bob available", bob_is("available")).await;
+    let alert = |on: bool| Command::AvailabilityAlert {
+        who: bob.clone(),
+        on,
+    };
+    assert!(
+        alice_phone.execute(alert(true)).await.is_err(),
+        "Bob is available already"
+    );
+
+    bob_phone
+        .execute(Command::Presence {
+            status: "busy".into(),
+            note: None,
+            until: None,
+        })
+        .await
+        .unwrap();
+    until(&alice_phone, "Bob busy", bob_is("busy")).await;
+    assert!(alice_phone.execute(alert(true)).await.unwrap().ok);
+    assert!(alice_phone
+        .state()
+        .people
+        .iter()
+        .any(|p| p.key == bob && p.alert));
+    let kept = std::fs::read_to_string(&settings).unwrap();
+    assert!(kept.contains(&bob), "{kept}");
+
+    let mut changes = alice_phone.changes();
+    bob_phone
+        .execute(Command::Presence {
+            status: "available".into(),
+            note: None,
+            until: None,
+        })
+        .await
+        .unwrap();
+    let told = tokio::time::timeout(SOON, async {
+        loop {
+            if let Ok(anvil_app::Change::Available { person }) = changes.recv().await {
+                return person;
+            }
+        }
+    })
+    .await
+    .expect("Alice is told Bob is available");
+    assert_eq!(told.key, bob);
+    assert!(!told.alert);
+    assert!(alice_phone
+        .state()
+        .people
+        .iter()
+        .any(|p| p.key == bob && !p.alert && p.is_available()));
+    let kept = std::fs::read_to_string(&settings).unwrap();
+    assert!(!kept.contains(&bob), "the alert spent: {kept}");
+
+    // Busy again: no second alert without asking.
+    bob_phone
+        .execute(Command::Presence {
+            status: "busy".into(),
+            note: None,
+            until: None,
+        })
+        .await
+        .unwrap();
+    until(&alice_phone, "Bob busy again", bob_is("busy")).await;
+    bob_phone
+        .execute(Command::Presence {
+            status: "available".into(),
+            note: None,
+            until: None,
+        })
+        .await
+        .unwrap();
+    until(&alice_phone, "Bob available again", bob_is("available")).await;
+    while let Ok(change) = changes.try_recv() {
+        assert!(
+            !matches!(change, anvil_app::Change::Available { .. }),
+            "told once"
+        );
+    }
+    alice_phone.shutdown().await;
+    bob_phone.shutdown().await;
+    let _ = std::fs::remove_dir_all(&dir);
+}

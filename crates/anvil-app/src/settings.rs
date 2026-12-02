@@ -12,6 +12,10 @@ pub(crate) struct LocalSettings {
     /// People by [`Person::key`](crate::Person::key).
     #[serde(default)]
     pub favourites: BTreeSet<String>,
+    /// People to tell the user about when they are next available, by
+    /// [`Person::key`](crate::Person::key).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub availability_alerts: BTreeSet<String>,
     #[serde(default)]
     pub audio_input: Option<String>,
     #[serde(default)]
@@ -68,6 +72,7 @@ impl Default for LocalSettings {
     fn default() -> Self {
         Self {
             favourites: BTreeSet::new(),
+            availability_alerts: BTreeSet::new(),
             audio_input: None,
             audio_output: None,
             ring_output: None,
@@ -179,6 +184,7 @@ mod tests {
         assert_eq!(LocalSettings::load(&path), LocalSettings::default());
         let saved = LocalSettings {
             favourites: ["alice".to_string()].into(),
+            availability_alerts: ["bob".to_string()].into(),
             audio_input: Some("USB Headset".into()),
             audio_output: None,
             ring_output: Some("Speakers".into()),

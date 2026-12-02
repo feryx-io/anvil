@@ -449,6 +449,7 @@ mod tests {
             favourite: false,
             dial_string: None,
             location: None,
+            alert: false,
         });
         assert_eq!(
             calls.sync(&people_state),

@@ -651,6 +651,36 @@ abstract class Strings {
   /// **'Remove from favourites'**
   String get favouriteRemove;
 
+  /// No description provided for @alertWhenAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert me when {name} is available'**
+  String alertWhenAvailable(String name);
+
+  /// No description provided for @alertCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop waiting for {name}'**
+  String alertCancel(String name);
+
+  /// No description provided for @personAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is available'**
+  String personAvailable(String name);
+
+  /// No description provided for @alertSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked to be told. Click to put their number on the keypad.'**
+  String get alertSpent;
+
+  /// No description provided for @noticeCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get noticeCall;
+
   /// No description provided for @callPerson.
   ///
   /// In en, this message translates to:

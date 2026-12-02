@@ -112,6 +112,7 @@ pub(crate) fn person(e: &DirectoryEntry, favourite: impl Fn(&str) -> bool) -> Op
         on_call: false,
         dial_string: e.dial.clone(),
         location: e.location.clone(),
+        alert: false,
     })
 }
 
@@ -247,10 +248,17 @@ pub(crate) async fn refresh_people(inner: &Inner, fcp: &FcpClient) {
             }
         }
     }
-    let favourites = inner.local.lock().favourites.clone();
+    let (favourites, alerts) = {
+        let local = inner.local.lock();
+        (local.favourites.clone(), local.availability_alerts.clone())
+    };
     let mut people: Vec<Person> = entries
         .iter()
         .filter_map(|e| person(e, |key| favourites.contains(key)))
+        .map(|mut p| {
+            p.alert = alerts.contains(&p.key);
+            p
+        })
         .collect();
     people.sort_by_key(|p| p.name.to_lowercase());
     let count = people.len() as u32;
@@ -266,6 +274,10 @@ pub(crate) async fn refresh_people(inner: &Inner, fcp: &FcpClient) {
         state.people = people;
     }
     let _ = inner.changes.send(Change::People { count });
+    // Became available while the events were not followed.
+    for key in alerts {
+        inner.update_person_by_key(&key, |_| {});
+    }
 }
 
 /// The account's contacts, a page at a time. An FCP before v0.25.467

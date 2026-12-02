@@ -23,9 +23,35 @@ class FakePhone implements PhoneApi {
   /// The user's data the phone starts with.
   PhoneSnapshot Function(PhoneSnapshot)? seed;
 
-  void set(PhoneSnapshot s, String kind, {int? call, String? reason}) {
+  void set(
+    PhoneSnapshot s,
+    String kind, {
+    int? call,
+    String? reason,
+    String? person,
+  }) {
     state = s;
-    _events.add(PhoneEvent(kind, call: call, reason: reason));
+    _events.add(PhoneEvent(kind, call: call, reason: reason, person: person));
+  }
+
+  /// Someone's presence changes; one the user asked about who is available
+  /// now spends the alert and says so, as the phone does.
+  void presenceOf(String key, String presence, {bool onCall = false}) {
+    final before = state.people.firstWhere((p) => p.key == key);
+    final now = before.copyWith(presence: presence, onCall: onCall);
+    final told = now.alert && now.isAvailable;
+    set(
+      state.copyWith(
+        people: [
+          for (final p in state.people)
+            p.key == key ? now.copyWith(alert: told ? false : null) : p,
+        ],
+      ),
+      'person',
+    );
+    if (told) {
+      set(state, 'available', reason: now.name, person: key);
+    }
   }
 
   /// The tenant's brand arrives.
@@ -912,6 +938,21 @@ class FakePhone implements PhoneApi {
         people: [
           for (final p in state.people)
             p.key == who ? p.copyWith(favourite: on) : p,
+        ],
+      ),
+      'person',
+    );
+  }
+
+  @override
+  Future<void> availabilityAlert(String who, bool on) async {
+    log.add('alert $who $on');
+    if (refuseWith != null) throw Exception(refuseWith);
+    set(
+      state.copyWith(
+        people: [
+          for (final p in state.people)
+            p.key == who ? p.copyWith(alert: on) : p,
         ],
       ),
       'person',
