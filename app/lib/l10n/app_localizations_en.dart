@@ -316,6 +316,28 @@ class StringsEn extends Strings {
   String get favouriteRemove => 'Remove from favourites';
 
   @override
+  String alertWhenAvailable(String name) {
+    return 'Alert me when $name is available';
+  }
+
+  @override
+  String alertCancel(String name) {
+    return 'Stop waiting for $name';
+  }
+
+  @override
+  String personAvailable(String name) {
+    return '$name is available';
+  }
+
+  @override
+  String get alertSpent =>
+      'You asked to be told. Click to put their number on the keypad.';
+
+  @override
+  String get noticeCall => 'Call';
+
+  @override
   String callPerson(String name) {
     return 'Call $name';
   }

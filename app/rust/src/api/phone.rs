@@ -897,6 +897,8 @@ pub struct Person {
     pub dial: String,
     /// Their extension's location, in a tenant numbering by location.
     pub location: Option<String>,
+    /// The user is to be told when they are next available.
+    pub alert: bool,
 }
 
 /// The user's presence (FCP's `docs/PRESENCE.md`).
@@ -1147,12 +1149,14 @@ pub struct PhoneChange {
     /// `registration`, `call`, `call_ended`, `message_waiting`, `dnd`,
     /// `brand`, `transfer_progress`, `lines`, `calling`, `recents`, `people`,
     /// `person`, `voicemail`, `audio`, `playing`, `push`, `may_record`, `capture`,
-    /// `contacts`, `video`, `meetings`.
+    /// `contacts`, `video`, `meetings`, `available`.
     pub kind: String,
     /// The call it is about, if any.
     pub call: Option<u64>,
-    /// Why a call ended, or a registration failed.
+    /// Why a call ended, or a registration failed; who is available.
     pub reason: Option<String>,
+    /// The person it is about (by key), if any.
+    pub person: Option<String>,
 }
 
 /// The phone as it is now.
@@ -1393,6 +1397,7 @@ pub fn phone_state() -> anyhow::Result<PhoneState> {
                 on_call: p.on_call,
                 favourite: p.favourite,
                 location: p.location,
+                alert: p.alert,
             })
             .collect(),
         voicemail: s
@@ -1546,41 +1551,49 @@ pub fn phone_changes(sink: StreamSink<PhoneChange>) -> anyhow::Result<()> {
                     kind: "registration".into(),
                     call: None,
                     reason,
+                    person: None,
                 },
                 C::Call { call } => PhoneChange {
                     kind: "call".into(),
                     call: Some(call.id),
                     reason: None,
+                    person: None,
                 },
                 C::Lines { .. } => PhoneChange {
                     kind: "lines".into(),
                     call: None,
                     reason: None,
+                    person: None,
                 },
                 C::CallEnded { id, reason } => PhoneChange {
                     kind: "call_ended".into(),
                     call: Some(id),
                     reason: Some(reason),
+                    person: None,
                 },
                 C::MessageWaiting { .. } => PhoneChange {
                     kind: "message_waiting".into(),
                     call: None,
                     reason: None,
+                    person: None,
                 },
                 C::Dnd { .. } => PhoneChange {
                     kind: "dnd".into(),
                     call: None,
                     reason: None,
+                    person: None,
                 },
                 C::Brand { .. } => PhoneChange {
                     kind: "brand".into(),
                     call: None,
                     reason: None,
+                    person: None,
                 },
                 C::TransferProgress { id, code, reason } => PhoneChange {
                     kind: "transfer_progress".into(),
                     call: Some(id),
                     reason: Some(format!("{code} {reason}")),
+                    person: None,
                 },
                 // The screens read what changed from the state.
                 C::Calling { .. } => kind_only("calling"),
@@ -1599,6 +1612,12 @@ pub fn phone_changes(sink: StreamSink<PhoneChange>) -> anyhow::Result<()> {
                 C::AudioTest { .. } => kind_only("audio_test"),
                 C::Video { .. } => kind_only("video"),
                 C::Meetings { .. } => kind_only("meetings"),
+                C::Available { person } => PhoneChange {
+                    kind: "available".into(),
+                    call: None,
+                    reason: Some(person.name),
+                    person: Some(person.key),
+                },
             };
             if sink.add(out).is_err() {
                 return;
@@ -1613,6 +1632,7 @@ fn kind_only(kind: &str) -> PhoneChange {
         kind: kind.into(),
         call: None,
         reason: None,
+        person: None,
     }
 }
 
@@ -2235,6 +2255,14 @@ pub async fn stop_playing() -> anyhow::Result<()> {
 /// Make someone (by key, extension or name) a favourite, or not.
 pub async fn favourite(who: String, on: bool) -> anyhow::Result<()> {
     execute(Command::Favourite { who, on }).await.map(|_| ())
+}
+
+/// Be told when someone (by key, extension or name) is next available, or
+/// not.
+pub async fn availability_alert(who: String, on: bool) -> anyhow::Result<()> {
+    execute(Command::AvailabilityAlert { who, on })
+        .await
+        .map(|_| ())
 }
 
 /// Clear the recent calls shown on this device; FCP keeps the records.

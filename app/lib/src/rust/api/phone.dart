@@ -357,6 +357,11 @@ Future<void> stopPlaying() => RustLib.instance.api.crateApiPhoneStopPlaying();
 Future<void> favourite({required String who, required bool on_}) =>
     RustLib.instance.api.crateApiPhoneFavourite(who: who, on_: on_);
 
+/// Be told when someone (by key, extension or name) is next available, or
+/// not.
+Future<void> availabilityAlert({required String who, required bool on_}) =>
+    RustLib.instance.api.crateApiPhoneAvailabilityAlert(who: who, on_: on_);
+
 /// Clear the recent calls shown on this device; FCP keeps the records.
 Future<void> clearRecents() => RustLib.instance.api.crateApiPhoneClearRecents();
 
@@ -1459,6 +1464,9 @@ class Person {
   /// Their extension's location, in a tenant numbering by location.
   final String? location;
 
+  /// The user is to be told when they are next available.
+  final bool alert;
+
   const Person({
     required this.key,
     required this.name,
@@ -1471,6 +1479,7 @@ class Person {
     required this.favourite,
     required this.dial,
     this.location,
+    required this.alert,
   });
 
   @override
@@ -1485,7 +1494,8 @@ class Person {
       onCall.hashCode ^
       favourite.hashCode ^
       dial.hashCode ^
-      location.hashCode;
+      location.hashCode ^
+      alert.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1502,7 +1512,8 @@ class Person {
           onCall == other.onCall &&
           favourite == other.favourite &&
           dial == other.dial &&
-          location == other.location;
+          location == other.location &&
+          alert == other.alert;
 }
 
 /// What changed: the screen redraws from [`phone_state`] and may say why.
@@ -1510,19 +1521,23 @@ class PhoneChange {
   /// `registration`, `call`, `call_ended`, `message_waiting`, `dnd`,
   /// `brand`, `transfer_progress`, `lines`, `calling`, `recents`, `people`,
   /// `person`, `voicemail`, `audio`, `playing`, `push`, `may_record`, `capture`,
-  /// `contacts`, `video`, `meetings`.
+  /// `contacts`, `video`, `meetings`, `available`.
   final String kind;
 
   /// The call it is about, if any.
   final BigInt? call;
 
-  /// Why a call ended, or a registration failed.
+  /// Why a call ended, or a registration failed; who is available.
   final String? reason;
 
-  const PhoneChange({required this.kind, this.call, this.reason});
+  /// The person it is about (by key), if any.
+  final String? person;
+
+  const PhoneChange({required this.kind, this.call, this.reason, this.person});
 
   @override
-  int get hashCode => kind.hashCode ^ call.hashCode ^ reason.hashCode;
+  int get hashCode =>
+      kind.hashCode ^ call.hashCode ^ reason.hashCode ^ person.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1531,7 +1546,8 @@ class PhoneChange {
           runtimeType == other.runtimeType &&
           kind == other.kind &&
           call == other.call &&
-          reason == other.reason;
+          reason == other.reason &&
+          person == other.person;
 }
 
 /// The phone as a screen shows it.

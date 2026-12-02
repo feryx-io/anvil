@@ -1051,6 +1051,7 @@ class Person {
     this.favourite = false,
     required this.dial,
     this.location,
+    this.alert = false,
   });
 
   final String key;
@@ -1077,6 +1078,13 @@ class Person {
   /// Their extension's location, when the tenant numbers by location.
   final String? location;
 
+  /// The user is to be told when they are next available (kept on this
+  /// device until told).
+  final bool alert;
+
+  /// Free to take a call: shown as available and not on one.
+  bool get isAvailable => presence == 'available' && !onCall;
+
   /// The number shown for them: what to dial when it is a number (the site
   /// code form from another location), else their extension.
   String? get number => RegExp(r'^[0-9*#]+$').hasMatch(dial) ? dial : extension;
@@ -1092,7 +1100,12 @@ class Person {
         (department ?? '').toLowerCase().contains(q);
   }
 
-  Person copyWith({bool? favourite, bool? onCall, String? presence}) => Person(
+  Person copyWith({
+    bool? favourite,
+    bool? onCall,
+    String? presence,
+    bool? alert,
+  }) => Person(
     key: key,
     name: name,
     extension: extension,
@@ -1104,6 +1117,7 @@ class Person {
     favourite: favourite ?? this.favourite,
     dial: dial,
     location: location,
+    alert: alert ?? this.alert,
   );
 }
 
@@ -1652,10 +1666,13 @@ class PhoneSnapshot {
 
 /// A change the screen may announce; the snapshot says the rest.
 class PhoneEvent {
-  const PhoneEvent(this.kind, {this.call, this.reason});
+  const PhoneEvent(this.kind, {this.call, this.reason, this.person});
   final String kind;
   final int? call;
   final String? reason;
+
+  /// The person it is about, by key (`available`).
+  final String? person;
 }
 
 /// How a managed install's sign-in goes on (`docs/MANAGED_INSTALLS.md`).
@@ -1968,6 +1985,11 @@ abstract class PhoneApi {
   Future<void> play(String id);
   Future<void> stopPlaying();
   Future<void> favourite(String who, bool on);
+
+  /// Be told when someone is next available (shown as available and not on
+  /// a call), or not; refused for someone available now or whose presence
+  /// is not shown.
+  Future<void> availabilityAlert(String who, bool on);
 
   /// Clear the recent calls shown on this device (FCP keeps the records).
   Future<void> clearRecents();

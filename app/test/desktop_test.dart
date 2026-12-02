@@ -171,6 +171,34 @@ void main() {
     },
   );
 
+  testWidgets('someone the user asked about being available is a notice', (
+    tester,
+  ) async {
+    final (phone, shell) = await running(tester);
+    phone.set(
+      phone.state.copyWith(
+        people: const [
+          Person(
+            key: 'bob',
+            name: 'Bob Ray',
+            extension: '1003',
+            presence: 'busy',
+            alert: true,
+            dial: '1003',
+          ),
+        ],
+      ),
+      'people',
+    );
+    await tester.pumpAndSettle();
+    expect(shell.available, isEmpty);
+    phone.presenceOf('bob', 'available');
+    await tester.pumpAndSettle();
+    expect(shell.available, hasLength(1));
+    expect(shell.available.single.title, 'Bob Ray is available');
+    expect(shell.available.single.dial, '1003');
+  });
+
   testWidgets('settings start the app at login', (tester) async {
     final (_, shell) = await running(tester);
     await tester.tap(find.text('Settings').last);

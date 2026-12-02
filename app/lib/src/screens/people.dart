@@ -224,6 +224,21 @@ class _PeoplePageState extends State<PeoplePage>
             onPressed: () =>
                 model.run(() => model.api.favourite(p.key, !p.favourite)),
           ),
+          // Alert me when available: for someone shown and not free now,
+          // or to take back an alert asked for.
+          if (p.alert || (p.presence != null && !p.isAvailable))
+            IconButton(
+              key: Key('alert-${p.key}'),
+              tooltip: p.alert
+                  ? s.alertCancel(p.name)
+                  : s.alertWhenAvailable(p.name),
+              icon: Icon(
+                p.alert ? Icons.notifications_active : Icons.notifications_none,
+              ),
+              color: p.alert ? Theme.of(context).colorScheme.primary : null,
+              onPressed: () =>
+                  model.run(() => model.api.availabilityAlert(p.key, !p.alert)),
+            ),
           IconButton(
             key: Key('dial-${p.key}'),
             tooltip: s.callPerson(p.name),

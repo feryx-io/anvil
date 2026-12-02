@@ -247,6 +247,9 @@ pub enum Command {
     Stop,
     /// Make someone in the directory a favourite, or not.
     Favourite { who: String, on: bool },
+    /// Be told when someone in the directory is next available (shown as
+    /// available and not on a call), or not.
+    AvailabilityAlert { who: String, on: bool },
     /// Clear the recent calls shown here (FCP keeps their records).
     ClearRecents,
     /// Remove one recent call, by record id, from those shown here.
@@ -591,7 +594,7 @@ impl Command {
     /// `presence remove WFH`,
     /// `waiting off`, `heard <id>`, `delete <id>`, `play <id>`, `stop`,
     /// `favourite alice`,
-    /// `unfavourite alice`, `recents clear`, `recents hide <id>`, `audio in USB Headset`, `audio out default`,
+    /// `unfavourite alice`, `alert alice`, `unalert alice`, `recents clear`, `recents hide <id>`, `audio in USB Headset`, `audio out default`,
     /// `audio ring Speakers`, `audio echo off`, `audio noise on`,
     /// `ringtone classic`, `ringtone default`, `ringtone file <path>`,
     /// `ringtone remove <id>`, `test mic`, `test speaker`, `test ring`,
@@ -945,6 +948,10 @@ impl Command {
             "favourite" | "favorite" | "unfavourite" | "unfavorite" => Command::Favourite {
                 who: rest(&words, 1).ok_or_else(|| format!("{verb} needs a name"))?,
                 on: !verb.to_ascii_lowercase().starts_with("un"),
+            },
+            "alert" | "unalert" => Command::AvailabilityAlert {
+                who: rest(&words, 1).ok_or_else(|| format!("{verb} needs a name"))?,
+                on: verb.eq_ignore_ascii_case("alert"),
             },
             "recents" => match words.get(1).map(|w| w.to_ascii_lowercase()).as_deref() {
                 Some("clear") => Command::ClearRecents,
@@ -1510,6 +1517,21 @@ mod tests {
                 on: false
             }
         );
+        assert_eq!(
+            Command::parse_line("alert Alice Smith").unwrap(),
+            Command::AvailabilityAlert {
+                who: "Alice Smith".into(),
+                on: true
+            }
+        );
+        assert_eq!(
+            Command::parse_line("unalert alice").unwrap(),
+            Command::AvailabilityAlert {
+                who: "alice".into(),
+                on: false
+            }
+        );
+        assert!(Command::parse_line("alert").is_err());
         assert_eq!(
             Command::parse_line("recents clear").unwrap(),
             Command::ClearRecents

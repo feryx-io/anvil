@@ -411,6 +411,43 @@ void main() {
     expect(phone.log, contains('call 1002'));
   });
 
+  testWidgets('the user is alerted once when someone busy is available', (
+    tester,
+  ) async {
+    final phone = await signedIn(tester);
+    await go(tester, 'Contacts');
+    expect(find.byKey(const Key('alert-ann')), findsNothing, reason: 'free');
+    expect(find.byKey(const Key('alert-cy')), findsNothing, reason: 'unshown');
+
+    // Asked, and taken back.
+    await tapKey(tester, 'alert-bob');
+    expect(phone.log, contains('alert bob true'));
+    expect(find.byIcon(Icons.notifications_active), findsOneWidget);
+    await tapKey(tester, 'alert-bob');
+    expect(phone.log, contains('alert bob false'));
+    expect(find.byIcon(Icons.notifications_active), findsNothing);
+
+    // Asked; off the call but busy, then available.
+    await tapKey(tester, 'alert-bob');
+    phone.presenceOf('bob', 'busy');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notice')), findsNothing);
+    phone.presenceOf('bob', 'available');
+    await tester.pumpAndSettle();
+    expect(find.text('Bob Ray is available'), findsOneWidget);
+    expect(phone.state.people.firstWhere((p) => p.key == 'bob').alert, isFalse);
+    expect(find.byKey(const Key('alert-bob')), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+    expect(
+      find.text('Bob Ray is available'),
+      findsOneWidget,
+      reason: 'stays until dismissed or called',
+    );
+    await tapKey(tester, 'noticeCall');
+    expect(phone.log, contains('call 1003'));
+    expect(find.text('Bob Ray is available'), findsNothing);
+  });
+
   testWidgets('a call is recorded when FCP lets the user, and stopped', (
     tester,
   ) async {

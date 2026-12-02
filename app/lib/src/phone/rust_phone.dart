@@ -259,6 +259,7 @@ class RustPhone implements PhoneApi {
               favourite: p.favourite,
               dial: p.dial,
               location: p.location,
+              alert: p.alert,
             ),
           )
           .toList(),
@@ -501,7 +502,12 @@ class RustPhone implements PhoneApi {
 
   @override
   Stream<PhoneEvent> events() => rust.phoneChanges().map(
-    (c) => PhoneEvent(c.kind, call: c.call?.toInt(), reason: c.reason),
+    (c) => PhoneEvent(
+      c.kind,
+      call: c.call?.toInt(),
+      reason: c.reason,
+      person: c.person,
+    ),
   );
 
   @override
@@ -810,6 +816,10 @@ class RustPhone implements PhoneApi {
   @override
   Future<void> favourite(String who, bool on) =>
       rust.favourite(who: who, on_: on);
+
+  @override
+  Future<void> availabilityAlert(String who, bool on) =>
+      rust.availabilityAlert(who: who, on_: on);
 
   @override
   Future<void> clearRecents() => rust.clearRecents();

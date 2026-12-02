@@ -944,6 +944,33 @@ impl Phone {
                 self.inner.update_person_by_key(&key, |p| p.favourite = on);
                 Ok(Response::ok())
             }
+            Command::AvailabilityAlert { who, on } => {
+                let key = self.person_key(&who)?;
+                if on {
+                    let state = self.inner.state.lock();
+                    let p = state.people.iter().find(|p| p.key == key);
+                    if let Some(p) = p.filter(|p| p.presence.is_none()) {
+                        return Err(PhoneError::Refused(format!(
+                            "{}'s presence is not shown",
+                            p.name
+                        )));
+                    }
+                    if let Some(p) = p.filter(|p| p.is_available()) {
+                        return Err(PhoneError::Refused(format!("{} is available now", p.name)));
+                    }
+                }
+                {
+                    let mut local = self.inner.local.lock();
+                    if on {
+                        local.availability_alerts.insert(key.clone());
+                    } else {
+                        local.availability_alerts.remove(&key);
+                    }
+                }
+                self.inner.save_settings();
+                self.inner.update_person_by_key(&key, |p| p.alert = on);
+                Ok(Response::ok())
+            }
             Command::ClearRecents => {
                 let (account, recents) = {
                     let state = self.inner.state.lock();
@@ -1700,16 +1727,30 @@ impl Inner {
         }
     }
 
+    /// Change one person, telling the app; someone the user asked to be
+    /// alerted about who is available now spends the alert.
     fn update_person_by_key(&self, key: &str, change: impl FnOnce(&mut Person)) {
-        let person = {
+        let (person, available) = {
             let mut state = self.state.lock();
             let Some(p) = state.people.iter_mut().find(|p| p.key == key) else {
                 return;
             };
             let before = p.clone();
             change(p);
-            (*p != before).then(|| p.clone())
+            let available = p.alert && p.is_available();
+            if available {
+                p.alert = false;
+            }
+            (
+                (*p != before).then(|| p.clone()),
+                available.then(|| p.clone()),
+            )
         };
+        if let Some(person) = available {
+            self.local.lock().availability_alerts.remove(key);
+            self.save_settings();
+            let _ = self.changes.send(Change::Available { person });
+        }
         if let Some(person) = person {
             let _ = self.changes.send(Change::Person { person });
         }

@@ -34,6 +34,7 @@ class DesktopBridge extends StatefulWidget {
 
 class _DesktopBridgeState extends State<DesktopBridge> {
   StreamSubscription<ShellEvent>? _events;
+  StreamSubscription<Person>? _available;
   (TrayState, String, TrayMenu)? _tray;
   String? _title;
   (String?, Uint8List?)? _brand;
@@ -48,6 +49,7 @@ class _DesktopBridgeState extends State<DesktopBridge> {
     super.initState();
     model.addListener(_sync);
     _events = shell.events.listen(_act);
+    _available = model.available.listen(_tellAvailable);
     for (final event in shell.takeStartEvents()) {
       unawaited(_act(event));
     }
@@ -65,6 +67,7 @@ class _DesktopBridgeState extends State<DesktopBridge> {
     model.removeListener(_sync);
     shell.whenSessionEnds(null);
     unawaited(_events?.cancel());
+    unawaited(_available?.cancel());
     super.dispose();
   }
 
@@ -147,6 +150,22 @@ class _DesktopBridgeState extends State<DesktopBridge> {
       _notified.remove(id);
       unawaited(shell.clearIncoming(id));
     }
+  }
+
+  /// Someone the user asked about is available: a notification that puts
+  /// their number on the keypad when clicked.
+  void _tellAvailable(Person person) {
+    if (!mounted) return;
+    final s = Strings.of(context);
+    unawaited(
+      shell.showAvailable(
+        AvailableNotice(
+          title: s.personAvailable(person.name),
+          body: s.alertSpent,
+          dial: person.dial,
+        ),
+      ),
+    );
   }
 
   /// The same image: each snapshot carries its own copy of the bytes.

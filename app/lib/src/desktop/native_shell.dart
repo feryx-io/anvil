@@ -406,8 +406,41 @@ class NativeShell with TrayListener, WindowListener implements DesktopShell {
     await _part('notifications', () => _notifications.cancel(id: call));
   }
 
+  /// Ids for "available" notifications, apart from the calls'.
+  int _availableId = 1 << 30;
+
+  @override
+  Future<void> showAvailable(AvailableNotice notice) async {
+    if (!_notify) return;
+    await _part('notifications', () async {
+      await _notifications.show(
+        id: _availableId++,
+        title: notice.title,
+        body: notice.body,
+        payload: '$_dialPayload${notice.dial}',
+        notificationDetails: const NotificationDetails(
+          linux: LinuxNotificationDetails(),
+          windows: WindowsNotificationDetails(),
+          macOS: DarwinNotificationDetails(),
+        ),
+      );
+    });
+  }
+
+  static const _dialPayload = 'dial:';
+
   void _response(NotificationResponse response) {
-    final call = int.tryParse(response.payload ?? '');
+    final payload = response.payload ?? '';
+    if (payload.startsWith(_dialPayload)) {
+      _events.add(
+        ShellEvent(
+          ShellAction.dial,
+          target: payload.substring(_dialPayload.length),
+        ),
+      );
+      return;
+    }
+    final call = int.tryParse(payload);
     final action = switch (response.actionId) {
       'answer' => ShellAction.answer,
       'decline' => ShellAction.decline,

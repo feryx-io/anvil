@@ -358,6 +358,14 @@ enum Command {
         #[arg(long)]
         off: bool,
     },
+    /// Be told when someone in the directory is next available (`--off` to
+    /// stop asking).
+    Alert {
+        /// Their name, login or extension.
+        who: Vec<String>,
+        #[arg(long)]
+        off: bool,
+    },
     /// Clear the recent calls shown, or remove one by record id (FCP keeps
     /// the records).
     Recents {
@@ -427,6 +435,10 @@ impl Command {
             Command::Play { id } => P::Play { id: id.clone() },
             Command::Stop => P::Stop,
             Command::Favourite { who, off } => P::Favourite {
+                who: who.join(" "),
+                on: !off,
+            },
+            Command::Alert { who, off } => P::AvailabilityAlert {
                 who: who.join(" "),
                 on: !off,
             },
@@ -727,6 +739,7 @@ fn print_change(change: &anvil_app::Change) {
             if person.on_call { ", on a call" } else { "" },
             if person.favourite { ", favourite" } else { "" },
         ),
+        C::Available { person } => println!("[available] {} is available", person.name),
         C::Voicemail { new, total } => println!("[voicemail] {new} new of {total}"),
         C::Audio { audio } => println!(
             "[audio] in {}, out {}",

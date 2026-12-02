@@ -163,8 +163,11 @@ light, dark and Feryx.
   the row's menu.
 - **Contacts.** Two tabs under one search: the user's own contacts (**My
   contacts**, first when there are any) and the tenant's **Directory**
-  with presence and busy lamps, favourites first; the tab chosen is kept
-  while the app runs, and a contact just made is shown in My contacts. A
+  with presence and busy lamps, favourites first (a bell beside someone
+  shown and not available asks to be told when they next are: once, by a
+  notice with a Call button and, on a desktop, a notification that puts
+  their number on the keypad; the alert is kept on this device until
+  then); the tab chosen is kept while the app runs, and a contact just made is shown in My contacts. A
   contact has a name, a company, numbers with labels, an email and notes.
   A label is picked from a list (Mobile, Work, Home, Main, Work fax, Other;
   kept as `mobile`, `work`, … so FCP's portal shows the same) or typed

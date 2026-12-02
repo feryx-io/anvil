@@ -75,6 +75,13 @@ class FakeShell implements DesktopShell {
   @override
   Future<void> clearIncoming(int call) async => notices.remove(call);
 
+  /// Each "available" notification shown.
+  final List<AvailableNotice> available = [];
+
+  @override
+  Future<void> showAvailable(AvailableNotice notice) async =>
+      available.add(notice);
+
   @override
   Future<void> showWindow() async => log.add('show');
 

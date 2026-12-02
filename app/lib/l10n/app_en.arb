@@ -135,6 +135,32 @@
   "presenceOffline": "Offline",
   "favouriteAdd": "Add to favourites",
   "favouriteRemove": "Remove from favourites",
+  "alertWhenAvailable": "Alert me when {name} is available",
+  "@alertWhenAvailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertCancel": "Stop waiting for {name}",
+  "@alertCancel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personAvailable": "{name} is available",
+  "@personAvailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSpent": "You asked to be told. Click to put their number on the keypad.",
+  "noticeCall": "Call",
   "callPerson": "Call {name}",
   "@callPerson": {
     "placeholders": {

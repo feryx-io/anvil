@@ -11,11 +11,14 @@ import 'phone_api.dart';
 /// Something to tell the user, and what kind of thing it is, so a screen can
 /// say it in the user's language.
 class Notice {
-  const Notice(this.kind, this.text);
+  const Notice(this.kind, this.text, {this.dial});
 
-  /// `call_ended`, `transfer`, `microphone` or `refused`.
+  /// `call_ended`, `transfer`, `microphone`, `available` or `refused`.
   final String kind;
   final String text;
+
+  /// What to dial to answer it (`available`: the person now free).
+  final String? dial;
 }
 
 class PhoneModel extends ChangeNotifier {
@@ -135,6 +138,11 @@ class PhoneModel extends ChangeNotifier {
   final joinRequest = ValueNotifier<String?>(null);
 
   StreamSubscription<PhoneEvent>? _events;
+
+  /// Someone the user asked about is available now (once per asking), for
+  /// the desktop's notification.
+  Stream<Person> get available => _available.stream;
+  final _available = StreamController<Person>.broadcast();
 
   /// What this install was set up with.
   Managed get managed => api.managed;
@@ -284,6 +292,16 @@ class PhoneModel extends ChangeNotifier {
           if (event.reason != null) {
             _passing(Notice('transfer', event.reason!));
           }
+        case 'available':
+          final person = snapshot.people
+              .where((p) => p.key == event.person)
+              .firstOrNull;
+          if (person != null) {
+            // Stays until dismissed or called: the user asked for it.
+            _noticeFade?.cancel();
+            notice = Notice('available', person.name, dial: person.dial);
+            _available.add(person);
+          }
       }
       notifyListeners();
     });
@@ -370,6 +388,7 @@ class PhoneModel extends ChangeNotifier {
     _stopEvents();
     dialRequest.dispose();
     joinRequest.dispose();
+    unawaited(_available.close());
     super.dispose();
   }
 }

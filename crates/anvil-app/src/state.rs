@@ -863,9 +863,18 @@ pub struct Person {
     /// Their extension's location, in a tenant numbering by location.
     #[serde(default)]
     pub location: Option<String>,
+    /// The user asked to be told when they are next available (kept on
+    /// this device; cleared once told).
+    #[serde(default)]
+    pub alert: bool,
 }
 
 impl Person {
+    /// Free to take a call: shown as available, and not on one.
+    pub fn is_available(&self) -> bool {
+        self.presence.as_deref() == Some("available") && !self.on_call
+    }
+
     /// What to dial: what FCP says to dial from here, else — at a location
     /// of a tenant numbering by location, where the extension alone may be
     /// another person's — the user's name, else the extension, else the
@@ -1084,6 +1093,11 @@ pub enum Change {
     /// The user's meetings were read again.
     Meetings {
         count: u32,
+    },
+    /// Someone the user asked to be alerted about is available now; the
+    /// alert is spent.
+    Available {
+        person: Person,
     },
 }
 
