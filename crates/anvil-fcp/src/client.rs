@@ -17,6 +17,10 @@ pub struct SoftphoneAccount {
     pub registrar: String,
     pub outbound_proxy: Option<String>,
     pub transport: String,
+    /// The CA the server's certificate chains to, over TLS, when it is not
+    /// publicly trusted (FCP v0.25.899): trusted beside the public roots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ca_pem: Option<String>,
     pub realm: String,
     pub sip_username: String,
     pub register_expires: u32,
@@ -158,6 +162,10 @@ impl SoftphoneConfig {
             },
             srtp: match self.media.srtp.as_str() {
                 "required" => SrtpMode::Required,
+                // Over TLS the keys travel encrypted, and FCP offers SDES to
+                // every call down a TLS flow: Anvil takes nothing less
+                // (FCP's docs/NAT_AND_TLS.md §7, question 5).
+                "optional" if self.account.transport == "tls" => SrtpMode::Required,
                 "optional" => SrtpMode::Optional,
                 _ => SrtpMode::Off,
             },
@@ -470,7 +478,11 @@ impl FcpClient {
             register_expires: Duration::from_secs(u64::from(config.account.register_expires)),
             user_agent: format!("Anvil/{}", env!("CARGO_PKG_VERSION")),
             bind_addr: None,
-            tls_extra_ca_pem: None,
+            tls_extra_ca_pem: config
+                .account
+                .ca_pem
+                .as_ref()
+                .map(|pem| pem.as_bytes().to_vec()),
             provisioning_url: Some(session.server.public_url),
             instance_id: instance_urn(&session.client.install_id),
             push: None,
@@ -541,7 +553,10 @@ mod tests {
         use anvil_core::config::{Codec, SrtpMode};
         let m = config(&["PCMU", "opus", "speex"], "optional").media_config();
         assert_eq!(m.codecs, vec![Codec::Pcmu, Codec::Opus]);
-        assert_eq!(m.srtp, SrtpMode::Optional);
+        assert_eq!(m.srtp, SrtpMode::Required, "over TLS, SRTP or nothing");
+        let mut udp = config(&["PCMU"], "optional");
+        udp.account.transport = "udp".to_string();
+        assert_eq!(udp.media_config().srtp, SrtpMode::Optional);
         let m = config(&[], "off").media_config();
         assert_eq!(m.srtp, SrtpMode::Off);
         assert!(
