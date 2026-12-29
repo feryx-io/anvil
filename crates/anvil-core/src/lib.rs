@@ -114,6 +114,9 @@ pub struct Anvil {
     srtp: config::SrtpMode,
     /// The task keeping the registration alive, while registered.
     refresh: parking_lot::Mutex<Option<JoinHandle<()>>>,
+    /// Counts TCP and TLS connections that closed: a registration over one
+    /// is made again at once, so the server can still reach Anvil.
+    stream_closed: tokio::sync::watch::Receiver<u64>,
     /// The tenant's brand, when a provider is configured.
     branding: Option<Arc<brand::Branding>>,
     /// The account's own address, which a message-summary subscription is to.
@@ -138,7 +141,17 @@ pub struct Anvil {
 
 impl Anvil {
     /// Start the softphone. Returns the runtime handle and an event stream.
-    pub async fn start(cfg: AnvilConfig) -> Result<(Self, EventStream), AnvilError> {
+    pub async fn start(mut cfg: AnvilConfig) -> Result<(Self, EventStream), AnvilError> {
+        // The account's transport is how the registrar and the outbound
+        // proxy are reached when their URIs name none: told `tls` with only
+        // `sip:<domain>`, Anvil would otherwise register over UDP.
+        cfg.account.registrar =
+            registration::with_transport(&cfg.account.registrar, cfg.account.transport);
+        cfg.account.outbound_proxy = cfg
+            .account
+            .outbound_proxy
+            .as_deref()
+            .map(|p| registration::with_transport(p, cfg.account.transport));
         let local_addr = cfg.account.bind_addr.as_deref().unwrap_or("0.0.0.0:0");
 
         // Build the TLS client config if the account is configured for TLS.
@@ -157,16 +170,18 @@ impl Anvil {
             };
 
         let captures = Arc::new(capture::Captures::default());
-        let (dispatcher, _udp_socket, tcp_pool, mut inbound_rx) = transport::start_transports(
-            local_addr,
-            Arc::clone(&captures),
-            #[cfg(feature = "tls")]
-            tls_config,
-            #[cfg(not(feature = "tls"))]
-            None,
-        )
-        .await
-        .map_err(|e| AnvilError::Transport(format!("start transports: {e}")))?;
+        let (dispatcher, _udp_socket, tcp_pool, mut inbound_rx, stream_closed) =
+            transport::start_transports(
+                local_addr,
+                Arc::clone(&captures),
+                registration::stream_idle(cfg.account.register_expires),
+                #[cfg(feature = "tls")]
+                tls_config,
+                #[cfg(not(feature = "tls"))]
+                None,
+            )
+            .await
+            .map_err(|e| AnvilError::Transport(format!("start transports: {e}")))?;
 
         // One TCP pool for the manager (which sends TCP itself) and the
         // dispatcher, reading responses into the packet pump.
@@ -407,6 +422,7 @@ impl Anvil {
                 codecs,
                 srtp: cfg.media.srtp,
                 refresh: parking_lot::Mutex::new(None),
+                stream_closed,
                 branding,
                 aor: local_uri.clone(),
                 mwi: parking_lot::Mutex::new(None),
@@ -490,6 +506,7 @@ impl Anvil {
             self.events.clone(),
             self.branding.clone(),
             Arc::clone(&self.push),
+            self.stream_closed.clone(),
         ));
         *self.refresh.lock() = Some(task);
         Ok(())
@@ -667,6 +684,7 @@ impl Anvil {
             self.register_expires,
             granted,
             self.events.clone(),
+            self.stream_closed.clone(),
         ));
         let mwi = tokio::spawn(keep_line_subscribed(
             Arc::clone(&self.uac),
@@ -2003,16 +2021,13 @@ async fn keep_line_registered(
     expires: u32,
     mut granted: u32,
     events: mpsc::Sender<Event>,
+    mut closed: tokio::sync::watch::Receiver<u64>,
 ) {
     let aor = account.as_str().to_string();
     let mut failures: u32 = 0;
+    closed.borrow_and_update();
     loop {
-        let wait = if failures == 0 {
-            registration::refresh_after(granted)
-        } else {
-            registration::retry_after(failures)
-        };
-        tokio::time::sleep(wait).await;
+        registration::wait_to_register(granted, failures, &mut closed).await;
         match register_line_once(&uac, &account, &registrar, expires).await {
             Ok(g) => {
                 granted = g;
@@ -2118,6 +2133,7 @@ async fn subscribe_as(
     }
 }
 
+#[allow(clippy::too_many_arguments)] // the registration's whole context, as `register` holds it
 async fn keep_registered(
     uac: Arc<IntegratedUAC>,
     registrar: SipUri,
@@ -2126,15 +2142,12 @@ async fn keep_registered(
     events: mpsc::Sender<Event>,
     branding: Option<Arc<brand::Branding>>,
     push: Arc<push::Push>,
+    mut closed: tokio::sync::watch::Receiver<u64>,
 ) {
     let mut failures: u32 = 0;
+    closed.borrow_and_update();
     loop {
-        let wait = if failures == 0 {
-            registration::refresh_after(granted)
-        } else {
-            registration::retry_after(failures)
-        };
-        tokio::time::sleep(wait).await;
+        registration::wait_to_register(granted, failures, &mut closed).await;
         match register_once(&uac, &registrar, expires, &push).await {
             Ok((g, provisioning_url)) => {
                 granted = g;

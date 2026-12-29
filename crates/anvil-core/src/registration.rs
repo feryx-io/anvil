@@ -62,10 +62,129 @@ pub(crate) fn retry_after(failures: u32) -> Duration {
     Duration::from_secs((30u64 << doublings).min(300))
 }
 
+/// `uri` with the account's transport when it names none: a `sip:` URI
+/// with no `transport` parameter gets `;transport=tcp` or `;transport=tls`
+/// (UDP is the default and is left out), before any headers.
+pub(crate) fn with_transport(uri: &str, transport: crate::config::Transport) -> String {
+    let token = match transport {
+        crate::config::Transport::Udp => return uri.to_string(),
+        crate::config::Transport::Tcp => "tcp",
+        crate::config::Transport::Tls => "tls",
+    };
+    let trimmed = uri.trim();
+    let (bare, headers) = match trimmed.split_once('?') {
+        Some((bare, headers)) => (bare, Some(headers)),
+        None => (trimmed, None),
+    };
+    let lower = bare.to_ascii_lowercase();
+    // `sips:` is TLS already; a URI in brackets or naming its transport is
+    // left as written.
+    if !lower.starts_with("sip:") || lower.contains(";transport=") || bare.contains('>') {
+        return uri.to_string();
+    }
+    match headers {
+        Some(h) => format!("{bare};transport={token}?{h}"),
+        None => format!("{bare};transport={token}"),
+    }
+}
+
+/// How long a TCP or TLS connection may sit idle before the pool closes it:
+/// past the registration asked for, so a refresh always comes first.
+pub(crate) fn stream_idle(register_expires: Duration) -> Duration {
+    register_expires.max(Duration::from_secs(60)) + Duration::from_secs(120)
+}
+
+/// Wait until the registration is due again: its refresh, or the retry
+/// after `failures` failed ones; or, while it stands, until a TCP or TLS
+/// connection closes, since the server may have been reaching Anvil down
+/// it. A second's pause lets closes that come together count once.
+pub(crate) async fn wait_to_register(
+    granted: u32,
+    failures: u32,
+    closed: &mut tokio::sync::watch::Receiver<u64>,
+) {
+    let wait = if failures == 0 {
+        refresh_after(granted)
+    } else {
+        retry_after(failures)
+    };
+    tokio::select! {
+        () = tokio::time::sleep(wait) => {}
+        // While failing, the retry's own delay stands: a connection that
+        // cannot be made would otherwise be tried in a loop.
+        Ok(()) = closed.changed(), if failures == 0 => {
+            tracing::info!("a connection closed; registering again");
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            closed.borrow_and_update();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use bytes::Bytes;
+
+    #[test]
+    fn the_account_s_transport_is_put_into_a_uri_that_names_none() {
+        use crate::config::Transport;
+        assert_eq!(
+            with_transport("sip:d8.example.com", Transport::Tls),
+            "sip:d8.example.com;transport=tls"
+        );
+        assert_eq!(
+            with_transport("sip:pbx.example.com:5070;lr", Transport::Tcp),
+            "sip:pbx.example.com:5070;lr;transport=tcp"
+        );
+        assert_eq!(
+            with_transport("sip:pbx.example.com?x=1", Transport::Tls),
+            "sip:pbx.example.com;transport=tls?x=1"
+        );
+        // Named already, TLS by scheme, in brackets, or UDP: as written.
+        for (uri, t) in [
+            ("sip:pbx.example.com:5061;transport=TLS", Transport::Tls),
+            ("sips:pbx.example.com", Transport::Tls),
+            ("<sip:pbx.example.com>", Transport::Tls),
+            ("sip:pbx.example.com", Transport::Udp),
+        ] {
+            assert_eq!(with_transport(uri, t), uri);
+        }
+    }
+
+    #[test]
+    fn a_stream_outlasts_the_registration() {
+        assert_eq!(
+            stream_idle(Duration::from_secs(3600)),
+            Duration::from_secs(3720)
+        );
+        assert!(stream_idle(Duration::from_secs(1)) > Duration::from_secs(60));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_closed_connection_brings_the_registration_forward() {
+        let (tx, mut rx) = tokio::sync::watch::channel(0u64);
+        rx.borrow_and_update();
+        let started = tokio::time::Instant::now();
+        let waiting = tokio::spawn(async move {
+            wait_to_register(3600, 0, &mut rx).await;
+            rx
+        });
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        tx.send_modify(|n| *n += 1);
+        let _rx = waiting.await.unwrap();
+        let waited = started.elapsed();
+        assert!(waited < Duration::from_secs(15), "{waited:?}");
+
+        // While failing, the retry's delay stands.
+        let (tx, mut rx) = tokio::sync::watch::channel(0u64);
+        rx.borrow_and_update();
+        let started = tokio::time::Instant::now();
+        let waiting = tokio::spawn(async move { wait_to_register(3600, 1, &mut rx).await });
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        tx.send_modify(|n| *n += 1);
+        waiting.await.unwrap();
+        assert_eq!(started.elapsed(), retry_after(1));
+    }
 
     fn response(headers: &str) -> Response {
         let raw = format!(

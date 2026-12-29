@@ -94,6 +94,7 @@ pub fn install_default_crypto_provider() {
 pub(crate) async fn start_transports(
     bind_addr: &str,
     captures: Arc<crate::capture::Captures>,
+    stream_idle: std::time::Duration,
     #[cfg(feature = "tls")] tls_config: Option<TlsConfigArc>,
     #[cfg(not(feature = "tls"))] _tls_config: Option<()>,
 ) -> Result<(
@@ -101,6 +102,7 @@ pub(crate) async fn start_transports(
     Arc<UdpSocket>,
     Arc<ConnectionPool>,
     mpsc::Receiver<InboundPacket>,
+    tokio::sync::watch::Receiver<u64>,
 )> {
     let (tx, rx) = mpsc::channel::<InboundPacket>(1024);
 
@@ -137,7 +139,14 @@ pub(crate) async fn start_transports(
             Err(e) => return Err(e),
         }
     };
-    let tcp_pool = Arc::new(ConnectionPool::new());
+    // A TCP or TLS connection to the registrar lasts as long as the
+    // registration: the pools' idle sweep (5 minutes by default) would
+    // otherwise close it between refreshes, and the server could no longer
+    // reach Anvil behind NAT (FCP's docs/NAT_AND_TLS.md §3.3). Pings every
+    // 95 seconds keep a NAT's mapping; they do not count as use.
+    let tcp_pool = Arc::new(ConnectionPool::with_limits(MAX_STREAMS, stream_idle));
+    let (closed_tx, closed_rx) = tokio::sync::watch::channel(0u64);
+    spawn_close_watch(tcp_pool.subscribe_events(), closed_tx.clone());
     // Responses on connections we open come back to the same pump.
     tcp_pool.set_inbound_tx(tx.clone()).await;
     tokio::spawn({
@@ -151,10 +160,11 @@ pub(crate) async fn start_transports(
 
     #[cfg(feature = "tls")]
     let tls_pool: Option<Arc<TlsPool>> = if tls_config.is_some() {
-        let pool = Arc::new(TlsPool::new());
+        let pool = Arc::new(TlsPool::with_limits(MAX_STREAMS, stream_idle));
         // Route inbound TLS responses (200 OK to REGISTER, etc.) back into
         // the same packet pump as UDP.
         pool.set_inbound_tx(tx.clone()).await;
+        spawn_close_watch(pool.subscribe_events(), closed_tx.clone());
         Some(pool)
     } else {
         None
@@ -181,7 +191,41 @@ pub(crate) async fn start_transports(
         }
     });
 
-    Ok((dispatcher, udp_socket, tcp_pool, rx))
+    drop(closed_tx);
+    Ok((dispatcher, udp_socket, tcp_pool, rx, closed_rx))
+}
+
+/// The most TCP or TLS connections a pool keeps, as siphon-rs's default.
+const MAX_STREAMS: usize = 1000;
+
+/// Count each TCP or TLS connection that closes or fails, so whatever is
+/// registered over one registers again at once.
+fn spawn_close_watch(
+    mut events: tokio::sync::broadcast::Receiver<sip_transport::pool::ConnectionEvent>,
+    closed: tokio::sync::watch::Sender<u64>,
+) {
+    use sip_transport::pool::ConnectionEvent;
+    use tokio::sync::broadcast::error::RecvError;
+    tokio::spawn(async move {
+        loop {
+            match events.recv().await {
+                Ok(ConnectionEvent::Closed { transport, peer }) => {
+                    tracing::info!(?transport, %peer, "connection closed");
+                }
+                Ok(ConnectionEvent::Failed {
+                    transport,
+                    peer,
+                    reason,
+                }) => {
+                    tracing::info!(?transport, %peer, %reason, "connection failed");
+                }
+                // Missed some: one of them may have been the registrar's.
+                Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => return,
+            }
+            closed.send_modify(|n| *n = n.wrapping_add(1));
+        }
+    });
 }
 
 struct AnvilTransportDispatcher {

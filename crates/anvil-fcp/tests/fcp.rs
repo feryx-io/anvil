@@ -1261,6 +1261,215 @@ async fn anvil_over_tls_is_called_encrypted() {
     let _ = bob_phone.shutdown().await;
 }
 
+/// Bob's softphone over FCP's TLS listener, as FCP names one: the
+/// registrar the domain, the outbound proxy the server with
+/// `;transport=tls`, the CA trusted. Registered; and the domain.
+async fn over_tls(
+    client: &FcpClient,
+    sips: &str,
+    ca: &str,
+    ip: &str,
+    audio: Box<dyn AudioHost>,
+) -> (Anvil, EventStream, String) {
+    let config = client.softphone().await.unwrap();
+    let mut account = client.account_config(&config).await.unwrap();
+    account.transport = anvil_core::Transport::Tls;
+    account.outbound_proxy = Some(format!("sip:{sips};transport=tls"));
+    account.tls_extra_ca_pem = Some(std::fs::read(ca).expect("the CA"));
+    account.bind_addr = Some(format!("{ip}:0"));
+    let (phone, mut events) = Anvil::start(AnvilConfig {
+        account,
+        media: MediaConfig {
+            srtp: anvil_core::config::SrtpMode::Required,
+            ..MediaConfig::default()
+        },
+        audio,
+        video: None,
+        brand: BrandConfig::default(),
+    })
+    .await
+    .expect("anvil starts");
+    phone.register().await.expect("registers over TLS");
+    expect(&mut events, SOON, |e| match e {
+        Event::RegistrationChanged {
+            state: RegState::Registered,
+            ..
+        } => Some(()),
+        _ => None,
+    })
+    .await
+    .expect("registered over TLS");
+    (phone, events, config.account.domain)
+}
+
+/// FCP's TLS listener and its CA, or why the test is skipped.
+fn sips_or_skip() -> Option<(String, String)> {
+    match (
+        std::env::var("ANVIL_FCP_SIPS"),
+        std::env::var("ANVIL_FCP_CA"),
+    ) {
+        (Ok(sips), Ok(ca)) => Some((sips, ca)),
+        _ => {
+            eprintln!("ANVIL_FCP_SIPS and ANVIL_FCP_CA not set; skipping");
+            None
+        }
+    }
+}
+
+/// Registered over TLS and left alone past five minutes, Anvil is still
+/// called: its connection lasts as long as its registration
+/// (FCP's docs/NAT_AND_TLS.md §4). siphon-rs's pool used to close it after
+/// five idle minutes, and FCP could no longer reach a phone behind NAT.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn anvil_over_tls_left_idle_is_still_called() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_test_writer()
+        .try_init();
+    let fcp = fcp_or_skip!();
+    let Some((sips, ca)) = sips_or_skip() else {
+        return;
+    };
+    let (alice_client, _) = signed_in(&fcp, "idle-alice").await;
+    let (bob_client, bob) = signed_in(&fcp, "idle-bob").await;
+    let (bob_phone, mut bob_events, domain) =
+        over_tls(&bob_client, &sips, &ca, "127.0.0.94", Box::new(Quiet)).await;
+
+    // Five and a half minutes with nothing sent but keepalive pings.
+    tokio::time::sleep(Duration::from_secs(330)).await;
+    assert!(
+        !std::iter::from_fn(|| bob_events.try_recv().ok()).any(|e| matches!(
+            e,
+            Event::RegistrationChanged {
+                state: RegState::Failed,
+                ..
+            }
+        )),
+        "Bob's registration held"
+    );
+
+    let (alice_phone, mut alice_events) = softphone(&alice_client, "127.0.0.95").await;
+    let out = alice_phone
+        .place_call(&format!("sip:{bob}@{domain}"))
+        .await
+        .unwrap();
+    let at_bob = expect(&mut bob_events, SOON, |e| match e {
+        Event::IncomingCall { call, .. } => Some(*call),
+        _ => None,
+    })
+    .await
+    .expect("Bob is rung down the connection he registered over");
+    bob_phone.answer(at_bob).await.unwrap();
+    expect(&mut alice_events, SOON, |e| match e {
+        Event::CallEstablished { call, .. } if *call == out => Some(()),
+        Event::CallEnded { call, reason } if *call == out => panic!("the call ended: {reason:?}"),
+        _ => None,
+    })
+    .await
+    .expect("the call is up");
+    alice_phone.hangup(out).await.unwrap();
+    let _ = alice_phone.shutdown().await;
+    let _ = bob_phone.shutdown().await;
+}
+
+/// Anvil over TLS calls, and the callee hangs up: FCP's BYE comes down the
+/// connection Anvil's INVITE came on (FCP v0.25.897, T1a).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn anvil_over_tls_calling_hears_the_callee_hang_up() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_test_writer()
+        .try_init();
+    let fcp = fcp_or_skip!();
+    let Some((sips, ca)) = sips_or_skip() else {
+        return;
+    };
+    let (alice_client, alice) = signed_in(&fcp, "bye-alice").await;
+    let (bob_client, _) = signed_in(&fcp, "bye-bob").await;
+    let (bob_phone, mut bob_events, domain) =
+        over_tls(&bob_client, &sips, &ca, "127.0.0.96", Box::new(Quiet)).await;
+    let (alice_phone, mut alice_events) = softphone(&alice_client, "127.0.0.97").await;
+
+    let out = bob_phone
+        .place_call(&format!("sip:{alice}@{domain}"))
+        .await
+        .unwrap();
+    let at_alice = expect(&mut alice_events, SOON, |e| match e {
+        Event::IncomingCall { call, .. } => Some(*call),
+        _ => None,
+    })
+    .await
+    .expect("Alice rings");
+    alice_phone.answer(at_alice).await.unwrap();
+    expect(&mut bob_events, SOON, |e| match e {
+        Event::CallEstablished { call, .. } if *call == out => Some(()),
+        Event::CallEnded { call, reason } if *call == out => panic!("the call ended: {reason:?}"),
+        _ => None,
+    })
+    .await
+    .expect("Bob's call is up, encrypted");
+
+    alice_phone.hangup(at_alice).await.unwrap();
+    let reason = expect(&mut bob_events, SOON, |e| match e {
+        Event::CallEnded { call, reason } if *call == out => Some(reason.clone()),
+        _ => None,
+    })
+    .await
+    .expect("Bob hears Alice hang up");
+    assert_eq!(reason, EndReason::RemoteHangup);
+    let _ = alice_phone.shutdown().await;
+    let _ = bob_phone.shutdown().await;
+}
+
+/// With nothing but what `/me/softphone` says, Anvil registers over TLS
+/// when FCP's call manager has a certificate, trusting the CA FCP hands
+/// over, and is called encrypted (FCP v0.25.899, T2a). Skipped against an
+/// FCP that still says UDP.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn anvil_registers_over_tls_from_what_fcp_says() {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_test_writer()
+        .try_init();
+    let fcp = fcp_or_skip!();
+    let (alice_client, _) = signed_in(&fcp, "says-alice").await;
+    let (bob_client, bob) = signed_in(&fcp, "says-bob").await;
+    let config = bob_client.softphone().await.unwrap();
+    if config.account.transport != "tls" {
+        eprintln!(
+            "FCP tells apps {}, not tls (before v0.25.899, or no certificate); skipping",
+            config.account.transport
+        );
+        return;
+    }
+    let proxy = config.account.outbound_proxy.clone().unwrap_or_default();
+    assert!(proxy.ends_with(";transport=tls"), "{proxy}");
+    let (bob_phone, mut bob_events) = softphone(&bob_client, "127.0.0.98").await;
+    let (alice_phone, mut alice_events) = softphone(&alice_client, "127.0.0.99").await;
+    let out = alice_phone
+        .place_call(&format!("sip:{bob}@{}", config.account.domain))
+        .await
+        .unwrap();
+    // Bob takes SRTP or nothing over TLS: ringing means the offer was.
+    let at_bob = expect(&mut bob_events, SOON, |e| match e {
+        Event::IncomingCall { call, .. } => Some(*call),
+        _ => None,
+    })
+    .await
+    .expect("Bob rings over TLS, encrypted");
+    bob_phone.answer(at_bob).await.unwrap();
+    expect(&mut alice_events, SOON, |e| match e {
+        Event::CallEstablished { call, .. } if *call == out => Some(()),
+        Event::CallEnded { call, reason } if *call == out => panic!("the call ended: {reason:?}"),
+        _ => None,
+    })
+    .await
+    .expect("the call is up");
+    alice_phone.hangup(out).await.unwrap();
+    let _ = alice_phone.shutdown().await;
+    let _ = bob_phone.shutdown().await;
+}
+
 impl Fcp {
     /// A meeting with video at a fresh number, owned by `owner`: its id
     /// and number.
