@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use parking_lot::{Mutex, MutexGuard};
 use tracing_subscriber::fmt::MakeWriter;
-use tracing_subscriber::prelude::*;
+use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::EnvFilter;
 
 /// The size a log file grows to before it is rotated.
@@ -43,12 +43,17 @@ pub(crate) fn start(dir: &Path) -> io::Result<PathBuf> {
         .with_ansi(false)
         .with_target(true);
     // Something else may own the global subscriber (a test harness): the
-    // file is then not written, which is no reason to fail the app.
-    let installed = tracing_subscriber::registry()
-        .with(filter)
-        .with(layer)
-        .try_init()
-        .is_ok();
+    // file is then not written, which is no reason to fail the app. Not
+    // `try_init`: it also takes the `log` crate's logger and gives up when
+    // another has it (flutter_rust_bridge's console logger on Android, iOS
+    // and macOS did), and the file stayed empty.
+    let subscriber = tracing_subscriber::registry().with(filter).with(layer);
+    let installed = tracing::subscriber::set_global_default(subscriber).is_ok();
+    if installed {
+        // `log` records too (rustls's TLS alerts among them), if no other
+        // logger has them.
+        let _ = tracing_log::LogTracer::init();
+    }
     let _ = PATH.set(path.clone());
     if installed {
         let previous = std::panic::take_hook();
@@ -179,6 +184,29 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// A `log` logger already set, as flutter_rust_bridge's console logger
+    /// is on a phone.
+    struct Console;
+    impl log::Log for Console {
+        fn enabled(&self, _: &log::Metadata) -> bool {
+            true
+        }
+        fn log(&self, _: &log::Record) {}
+        fn flush(&self) {}
+    }
+
+    #[test]
+    fn the_log_is_written_when_another_logger_has_the_log_crate() {
+        log::set_logger(&Console).unwrap();
+        let dir = dir("start");
+        let path = start(&dir).unwrap();
+        tracing::info!(target: "anvil_app", "a line after the start");
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("Anvil started"), "{text:?}");
+        assert!(text.contains("a line after the start"), "{text:?}");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

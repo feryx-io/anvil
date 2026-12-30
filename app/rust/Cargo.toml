@@ -27,6 +27,9 @@ anyhow      = { workspace = true }
 parking_lot = { workspace = true }
 tracing     = { workspace = true }
 tracing-subscriber = { workspace = true }
+# `log` records (rustls, the HTTP client) into the log file (src/log.rs).
+tracing-log = "0.2"
+log         = "0.4"
 serde       = { workspace = true }
 serde_json  = { workspace = true }
 

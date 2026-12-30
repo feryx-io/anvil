@@ -2376,7 +2376,9 @@ pub fn log_path() -> Option<String> {
 
 #[frb(init)]
 pub fn init_app() {
-    flutter_rust_bridge::setup_default_user_utils();
+    // Not `setup_default_user_utils`: its console logger would take the
+    // `log` crate's records from the log file (src/log.rs).
+    flutter_rust_bridge::setup_backtrace();
     // Before any HTTPS request: the brand, the profile, an update check.
     anvil_core::install_default_crypto_provider();
 }
