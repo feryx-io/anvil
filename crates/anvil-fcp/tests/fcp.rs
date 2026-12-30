@@ -255,6 +255,17 @@ async fn softphone_with_video(
     let config = client.softphone().await.expect("/me/softphone");
     let mut account = client.account_config(&config).await.expect("an account");
     account.bind_addr = Some(format!("{ip}:0"));
+    // SRTP as FCP says (over TLS, SRTP or nothing), unless the test asks
+    // for its own: FCP keys every call down a TLS flow, and a phone with
+    // SRTP off refuses it.
+    let media = if media.srtp == MediaConfig::default().srtp {
+        MediaConfig {
+            srtp: config.media_config().srtp,
+            ..media
+        }
+    } else {
+        media
+    };
     let (anvil, mut events) = Anvil::start(AnvilConfig {
         account,
         media,
@@ -278,6 +289,57 @@ async fn softphone_with_video(
     .await
     .expect("registered");
     (anvil, events)
+}
+
+/// A softphone over UDP with SRTP off, whatever FCP says: a phone that
+/// speaks RTP in the clear, through FCP's `ANVIL_FCP_SIP`.
+async fn plain_phone(
+    client: &FcpClient,
+    ip: &str,
+    audio: Box<dyn AudioHost>,
+) -> (Anvil, EventStream) {
+    let config = client.softphone().await.expect("/me/softphone");
+    let mut account = client.account_config(&config).await.expect("an account");
+    let sip = std::env::var("ANVIL_FCP_SIP").expect("ANVIL_FCP_SIP");
+    account.transport = anvil_core::Transport::Udp;
+    account.outbound_proxy = Some(format!("sip:{sip};transport=udp"));
+    account.bind_addr = Some(format!("{ip}:0"));
+    let (anvil, mut events) = Anvil::start(AnvilConfig {
+        account,
+        media: MediaConfig {
+            srtp: anvil_core::config::SrtpMode::Off,
+            ..MediaConfig::default()
+        },
+        audio,
+        video: None,
+        brand: BrandConfig::default(),
+    })
+    .await
+    .expect("anvil starts");
+    anvil.register().await.expect("registers over UDP");
+    expect(&mut events, SOON, |e| match e {
+        Event::RegistrationChanged {
+            state: RegState::Registered,
+            ..
+        } => Some(()),
+        _ => None,
+    })
+    .await
+    .expect("registered over UDP");
+    (anvil, events)
+}
+
+/// The TLS server to register through: the one FCP names when it says
+/// TLS (FCP v0.25.899), else `sips`. A connection to `sips` (loopback)
+/// leaves from 127.0.0.1, not the phone's own address, which FCP takes
+/// for NAT and latches the phone's media to the wrong address.
+fn tls_proxy(config: &anvil_fcp::SoftphoneConfig, sips: &str) -> Option<String> {
+    if config.account.transport == "tls" {
+        if let Some(proxy) = config.account.outbound_proxy.clone() {
+            return Some(proxy);
+        }
+    }
+    Some(format!("sip:{sips};transport=tls"))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1112,10 +1174,9 @@ async fn anvil_encrypts_its_media_and_fcp_answers_in_srtp() {
         }),
     )
     .await;
-    let (bob_phone, mut bob_events) = softphone_with(
+    let (bob_phone, mut bob_events) = plain_phone(
         &bob_client,
         "127.0.0.91",
-        MediaConfig::default(),
         Box::new(Tone {
             hz: 660.0,
             heard: Arc::clone(&bob_heard),
@@ -1189,7 +1250,7 @@ async fn anvil_over_tls_is_called_encrypted() {
     account.transport = anvil_core::Transport::Tls;
     // As FCP names a TLS server in `/me/softphone`: the registrar is the
     // domain, the outbound proxy the server with `;transport=tls`.
-    account.outbound_proxy = Some(format!("sip:{sips};transport=tls"));
+    account.outbound_proxy = tls_proxy(&config, &sips);
     account.tls_extra_ca_pem = Some(std::fs::read(&ca).expect("the CA"));
     account.bind_addr = Some("127.0.0.92:0".into());
     let (bob_phone, mut bob_events) = Anvil::start(AnvilConfig {
@@ -1218,10 +1279,9 @@ async fn anvil_over_tls_is_called_encrypted() {
     .await
     .expect("registered over TLS");
 
-    let (alice_phone, mut alice_events) = softphone_with(
+    let (alice_phone, mut alice_events) = plain_phone(
         &alice_client,
         "127.0.0.93",
-        MediaConfig::default(),
         Box::new(Tone {
             hz: 440.0,
             heard: Arc::clone(&alice_heard),
@@ -1274,7 +1334,7 @@ async fn over_tls(
     let config = client.softphone().await.unwrap();
     let mut account = client.account_config(&config).await.unwrap();
     account.transport = anvil_core::Transport::Tls;
-    account.outbound_proxy = Some(format!("sip:{sips};transport=tls"));
+    account.outbound_proxy = tls_proxy(&config, sips);
     account.tls_extra_ca_pem = Some(std::fs::read(ca).expect("the CA"));
     account.bind_addr = Some(format!("{ip}:0"));
     let (phone, mut events) = Anvil::start(AnvilConfig {
