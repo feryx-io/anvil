@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -661,8 +663,10 @@ class _Updates extends StatelessWidget {
   }
 }
 
-/// Where the log file is, to copy or (on a desktop) to open its folder: what
-/// a user sends when a call goes wrong.
+/// Where the log file is, to send (by email or any app the system offers),
+/// to copy or (on a desktop) to open its folder: what a user sends when a call
+/// goes wrong. On a phone the file is in the app's own storage, which no one
+/// else can read, so sending it is the only way it leaves.
 class _LogFile extends StatelessWidget {
   const _LogFile({required this.path});
   final String path;
@@ -679,6 +683,13 @@ class _LogFile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (!Platform.isLinux)
+            IconButton(
+              key: const Key('logFileShare'),
+              tooltip: s.logFileShare,
+              icon: const Icon(Icons.share),
+              onPressed: () => _share(context, s),
+            ),
           IconButton(
             key: const Key('logFileCopy'),
             tooltip: s.logFileCopy,
@@ -701,6 +712,30 @@ class _LogFile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// A copy of the log as it is now, named for the moment, sent through the
+  /// system's share sheet (Gmail, Outlook, a messenger, Files). The copy keeps
+  /// what is sent from changing while the app goes on writing.
+  Future<void> _share(BuildContext context, Strings s) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final stamp = DateTime.now()
+          .toUtc()
+          .toIso8601String()
+          .replaceAll(RegExp(r'[:.]'), '-');
+      final dir = await getTemporaryDirectory();
+      final copy = await File(path).copy('${dir.path}/anvil-$stamp.log');
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(copy.path, mimeType: 'text/plain')],
+        subject: s.logFileShareSubject,
+        sharePositionOrigin:
+            box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      ));
+    } catch (_) {
+      messenger?.showSnackBar(SnackBar(content: Text(s.logFileShareFailed)));
+    }
   }
 }
 

@@ -51,6 +51,7 @@ dependencies:
   file_selector: 1.0.3
   dbus: 0.7.15
   ffi: 2.2.0
+  share_plus: 12.0.2
 
 dev_dependencies:
   flutter_test:

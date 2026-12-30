@@ -1353,6 +1353,24 @@ abstract class Strings {
   /// **'Open the folder'**
   String get logFileOpenFolder;
 
+  /// No description provided for @logFileShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the log'**
+  String get logFileShare;
+
+  /// No description provided for @logFileShareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Anvil log'**
+  String get logFileShareSubject;
+
+  /// No description provided for @logFileShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The log could not be sent'**
+  String get logFileShareFailed;
+
   /// No description provided for @recordButton.
   ///
   /// In en, this message translates to:
