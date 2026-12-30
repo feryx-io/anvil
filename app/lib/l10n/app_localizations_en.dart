@@ -710,6 +710,15 @@ class StringsEn extends Strings {
   String get logFileOpenFolder => 'Open the folder';
 
   @override
+  String get logFileShare => 'Send the log';
+
+  @override
+  String get logFileShareSubject => 'Anvil log';
+
+  @override
+  String get logFileShareFailed => 'The log could not be sent';
+
+  @override
   String get recordButton => 'Record';
 
   @override
