@@ -458,8 +458,11 @@ pub async fn start_phone(session_path: String) -> anyhow::Result<()> {
             transport = ?account.transport,
             "the phone is starting"
         );
-        let brand =
-            anvil_fcp::brand_config(Arc::clone(&client), None).context("reading the brand")?;
+        let brand = anvil_fcp::brand_config(
+            Arc::clone(&client),
+            brand_cache_dir(std::path::Path::new(&session_path_for_video)),
+        )
+        .context("reading the brand")?;
         let audio =
             anvil_audio::CpalHost::new().map_err(|e| anyhow::anyhow!("no audio devices: {e}"))?;
         // The platform's cameras and codecs.
@@ -528,6 +531,13 @@ pub async fn start_phone(session_path: String) -> anyhow::Result<()> {
         });
     }
     Ok(())
+}
+
+/// Where the brand is kept between starts: beside the session on Android,
+/// which has no platform cache directory (the `dirs` crate answers none, and
+/// the phone did not start); the platform's own elsewhere.
+fn brand_cache_dir(session_path: &std::path::Path) -> Option<std::path::PathBuf> {
+    cfg!(target_os = "android").then(|| session_path.with_file_name("brand-cache"))
 }
 
 /// Stop the phone; the session stays signed in.
@@ -2404,6 +2414,20 @@ pub fn init_app() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_brand_is_kept_beside_the_session_only_where_the_platform_has_no_cache() {
+        let session = std::path::Path::new("/data/user/0/app/files/session.json");
+        let dir = brand_cache_dir(session);
+        if cfg!(target_os = "android") {
+            assert_eq!(
+                dir.as_deref(),
+                Some(std::path::Path::new("/data/user/0/app/files/brand-cache"))
+            );
+        } else {
+            assert_eq!(dir, None);
+        }
+    }
 
     #[test]
     fn an_email_username_finds_the_server_when_none_is_typed() {
