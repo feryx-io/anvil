@@ -323,6 +323,7 @@ class _NoticeBanner extends StatelessWidget {
       'microphone' => s.microphoneRefused,
       'camera' => s.cameraRefused,
       'screen' => s.screenRefused,
+      'start' => s.phoneNotStarted(notice.text),
       _ => s.commandFailed(notice.text),
     };
     return Material(

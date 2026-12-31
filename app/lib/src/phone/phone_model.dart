@@ -274,7 +274,14 @@ class PhoneModel extends ChangeNotifier {
       }
       await mobile!.startAudio();
     }
-    await api.start();
+    try {
+      await api.start();
+    } catch (e) {
+      // Signed in, but no phone: say why rather than look ready (the
+      // reason is in the log too).
+      notice = Notice('start', _reason(e));
+      return;
+    }
     snapshot = api.snapshot();
     _stopEvents();
     _events = api.events().listen((event) {
@@ -367,9 +374,13 @@ class PhoneModel extends ChangeNotifier {
     final s = e.toString();
     // `Exception: …` and flutter_rust_bridge's `AnyhowException(…)` read
     // better as what they say.
-    if (s.startsWith('Exception: ')) return s.substring('Exception: '.length);
     final m = RegExp(r'^AnyhowException\((.*)\)$', dotAll: true).firstMatch(s);
-    return m?.group(1) ?? s;
+    final reason = s.startsWith('Exception: ')
+        ? s.substring('Exception: '.length)
+        : m?.group(1) ?? s;
+    // A Rust error carries its backtrace after its message: not for a person.
+    final trace = reason.indexOf(RegExp(r'\n\s*(Stack )?[Bb]acktrace:'));
+    return (trace < 0 ? reason : reason.substring(0, trace)).trim();
   }
 
   bool _disposed = false;

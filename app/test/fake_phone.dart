@@ -227,9 +227,13 @@ class FakePhone implements PhoneApi {
     if (!browser.isCompleted) browser.completeError(Exception('cancelled'));
   }
 
+  /// What [start] fails with, as the Rust phone's start can.
+  Object? startFails;
+
   @override
   Future<void> start() async {
     log.add('start');
+    if (startFails case final e?) throw e;
     final started = PhoneSnapshot(
       aor: 'sip:${saved!.username}@x',
       registration: Registration.registered,

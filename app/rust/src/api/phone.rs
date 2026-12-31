@@ -437,14 +437,29 @@ pub async fn start_phone(session_path: String) -> anyhow::Result<()> {
     let session_path_for_video = session_path.clone();
     let phone = on_runtime(async move {
         let store = Arc::new(FileTokenStore::new(session_path));
+        use anyhow::Context as _;
         let session = store
-            .load()?
+            .load()
+            .context("reading the session")?
             .ok_or_else(|| anyhow::anyhow!("not signed in"))?;
         let client = Arc::new(FcpClient::new(session, Some(store as Arc<dyn TokenStore>)));
-        let config = client.softphone().await?;
-        let mut account = client.account_config(&config).await?;
+        let config = client
+            .softphone()
+            .await
+            .context("asking the server for this phone's account")?;
+        let mut account = client
+            .account_config(&config)
+            .await
+            .context("making the SIP account")?;
         account.push = push;
-        let brand = anvil_fcp::brand_config(Arc::clone(&client), None)?;
+        tracing::info!(
+            registrar = %account.registrar,
+            outbound_proxy = ?account.outbound_proxy,
+            transport = ?account.transport,
+            "the phone is starting"
+        );
+        let brand =
+            anvil_fcp::brand_config(Arc::clone(&client), None).context("reading the brand")?;
         let audio =
             anvil_audio::CpalHost::new().map_err(|e| anyhow::anyhow!("no audio devices: {e}"))?;
         // The platform's cameras and codecs.
@@ -473,7 +488,8 @@ pub async fn start_phone(session_path: String) -> anyhow::Result<()> {
             fallback_brand: managed().brand.clone(),
             openh264,
         })
-        .await?;
+        .await
+        .context("starting SIP")?;
         // The control socket is the desktop's (`anvil call 1002` from a
         // terminal); a phone has no terminal to drive it from.
         if !cfg!(any(target_os = "android", target_os = "ios")) {
@@ -487,7 +503,9 @@ pub async fn start_phone(session_path: String) -> anyhow::Result<()> {
         }
         Ok(phone)
     })
-    .await?;
+    .await
+    .inspect_err(|e| tracing::error!("the phone did not start: {e:#}"))?;
+    tracing::info!("the phone started");
     // Android's Telecom and iOS's CallKit show the calls from here, with or
     // without Dart: a push starts the phone with no Flutter running
     // (`system.rs`).

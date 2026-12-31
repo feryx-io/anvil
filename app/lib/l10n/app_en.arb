@@ -376,6 +376,14 @@
   "logFileCopy": "Copy the path",
   "logFileCopied": "Path copied",
   "logFileOpenFolder": "Open the folder",
+  "phoneNotStarted": "The phone did not start: {reason}",
+  "@phoneNotStarted": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "logFileShare": "Send the log",
   "logFileShareSubject": "Anvil log",
   "logFileShareFailed": "The log could not be sent",
