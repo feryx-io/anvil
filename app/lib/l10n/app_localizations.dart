@@ -1353,6 +1353,12 @@ abstract class Strings {
   /// **'Open the folder'**
   String get logFileOpenFolder;
 
+  /// No description provided for @phoneNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone did not start: {reason}'**
+  String phoneNotStarted(String reason);
+
   /// No description provided for @logFileShare.
   ///
   /// In en, this message translates to:

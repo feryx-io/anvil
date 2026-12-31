@@ -481,6 +481,7 @@ impl Anvil {
                 granted
             }
             Err(e) => {
+                tracing::warn!(registrar = self.registrar_uri.as_str(), %e, "not registered");
                 let _ = self
                     .events
                     .send(Event::RegistrationChanged {
@@ -491,6 +492,11 @@ impl Anvil {
                 return Err(e);
             }
         };
+        tracing::info!(
+            registrar = self.registrar_uri.as_str(),
+            expires = granted,
+            "registered"
+        );
         let _ = self
             .events
             .send(Event::RegistrationChanged {

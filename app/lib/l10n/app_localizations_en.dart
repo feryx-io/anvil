@@ -710,6 +710,11 @@ class StringsEn extends Strings {
   String get logFileOpenFolder => 'Open the folder';
 
   @override
+  String phoneNotStarted(String reason) {
+    return 'The phone did not start: $reason';
+  }
+
+  @override
   String get logFileShare => 'Send the log';
 
   @override
